@@ -5,10 +5,11 @@ cmake_minimum_required(VERSION 3.20)
 # Un main.c fijo, varias aplicaciones: APP decide qué app.c se compila.
 # Cada etapa nueva agrega su nombre a la lista STRINGS y una línea APP_DIR_<name>.
 set(APP "blinky" CACHE STRING "Application to build")
-set_property(CACHE APP PROPERTY STRINGS blinky polling interrupt)
+set_property(CACHE APP PROPERTY STRINGS blinky polling interrupt dma_idle)
 set(APP_DIR_blinky  ${CMAKE_SOURCE_DIR}/Core/app_0_blinky)
 set(APP_DIR_polling ${CMAKE_SOURCE_DIR}/Core/app_1_polling)
 set(APP_DIR_interrupt ${CMAKE_SOURCE_DIR}/Core/app_2_interrupt)
+set(APP_DIR_dma_idle ${CMAKE_SOURCE_DIR}/Core/app_3_dma_idle)
 
 if(NOT DEFINED APP_DIR_${APP})
     message(FATAL_ERROR "Unknown APP='${APP}': there is no APP_DIR_${APP} line in CMakeLists.txt")
