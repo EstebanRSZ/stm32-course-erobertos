@@ -1,9 +1,13 @@
+/* Core/common/system.c */
+#include "stm32f4xx_hal.h"
+#include "system.h"
+
 /*
  * SystemClock_Config
  * Uses HSI internal oscillator at 16 MHz
  * No PLL — simplest possible clock configuration
  */
-static void SystemClock_Config(void) {
+void SystemClock_Config(void) {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
   /* HSI is already on at reset — confirm and use it */
@@ -21,4 +25,12 @@ static void SystemClock_Config(void) {
   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;  /* APB2 = 16 MHz */
   /* FLASH_LATENCY_0 = zero wait states, correct for 16 MHz */
   HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0);
+}
+
+void Error_Handler(void)
+{
+    __disable_irq();     /* detiene toda interrupción: el heartbeat se congela, un "CPU bloqueada" visible */
+    while (1) {
+        /* quedarse aquí; el depurador muestra dónde terminamos */
+    }
 }
