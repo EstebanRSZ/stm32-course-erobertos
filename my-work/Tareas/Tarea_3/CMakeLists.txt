@@ -5,9 +5,10 @@ cmake_minimum_required(VERSION 3.20)
 # Un main.c fijo, varias aplicaciones: APP decide qué app.c se compila.
 # Cada etapa nueva agrega su nombre a la lista STRINGS y una línea APP_DIR_<name>.
 set(APP "blinky" CACHE STRING "Application to build")
-set_property(CACHE APP PROPERTY STRINGS blinky polling)
+set_property(CACHE APP PROPERTY STRINGS blinky polling interrupt)
 set(APP_DIR_blinky  ${CMAKE_SOURCE_DIR}/Core/app_0_blinky)
 set(APP_DIR_polling ${CMAKE_SOURCE_DIR}/Core/app_1_polling)
+set(APP_DIR_interrupt ${CMAKE_SOURCE_DIR}/Core/app_2_interrupt)
 
 if(NOT DEFINED APP_DIR_${APP})
     message(FATAL_ERROR "Unknown APP='${APP}': there is no APP_DIR_${APP} line in CMakeLists.txt")
@@ -51,6 +52,8 @@ target_sources(${PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/Core/Src/system_stm32f4xx.c
   ${CMAKE_SOURCE_DIR}/Core/common/system.c
   ${CMAKE_SOURCE_DIR}/Core/common/heartbeat.c
+  ${CMAKE_SOURCE_DIR}/Core/common/cmd_parser.c
+  ${CMAKE_SOURCE_DIR}/Core/common/commands.c
 
   ${APP_DIR_${APP}}/app.c
   # HAL drivers — one line per file copied in Step 4
