@@ -1,30 +1,32 @@
-/* Core/common/cmd_parser.h — split a text line into a command and its arguments */
-#ifndef CMD_PARSER_H
-#define CMD_PARSER_H
+// Core/common/cmd_parser.h — separa una línea de texto en un comando y sus argumentos
+#ifndef CMD_PARSER_H // Guarda de inclusión
+#define CMD_PARSER_H // Marca el archivo como ya incluido
 
-#include <stdbool.h>
-#include <stdint.h>
+#include <stdbool.h> // bool, true y false
+#include <stdint.h> // uint8_t
 
-#define CMD_MAX_ARGS  4U
+#define CMD_MAX_ARGS  4U // Máximo de argumentos después del nombre del comando
 
+// Identificador de cada comando
 typedef enum {
-    CMD_HELP,
-    CMD_INFO,
-    CMD_BLINK,
-    CMD_ECHO,
-    CMD_PWM,        /* nuevo */
-    CMD_UNKNOWN
+    CMD_HELP, // Lista los comandos
+    CMD_INFO, // Tiempo encendido y periodo del blink
+    CMD_BLINK, // Cambia el periodo del heartbeat
+    CMD_ECHO, // Devuelve el texto recibido
+    CMD_PWM, // Cambia el duty cycle del PWM
+    CMD_UNKNOWN // El comando no está en la tabla
 } cmd_id_t;
 
+// Resultado de interpretar una línea
 typedef struct {
-    cmd_id_t    id;                    /* which command; CMD_UNKNOWN if not in the table */
-    const char *name;                  /* the first word, as typed */
-    uint8_t     argc;                  /* number of arguments after the name */
-    const char *argv[CMD_MAX_ARGS];    /* the arguments, each one ending in '\0' */
-    bool        too_many_args;
+    cmd_id_t    id; // Cuál comando es; CMD_UNKNOWN si no está en la tabla
+    const char *name; // La primera palabra, tal como se escribió
+    uint8_t     argc; // Número de argumentos después del nombre
+    const char *argv[CMD_MAX_ARGS]; // Los argumentos, cada uno terminado en '\0'
+    bool        too_many_args; // true si se superó CMD_MAX_ARGS
 } cmd_t;
 
-/* Splits 'line' in place: separators become '\0'. Returns false for an empty line. */
+// Separa 'line' sobre sí misma: los separadores pasan a ser '\0'. Devuelve false si la línea está vacía.
 bool cmd_parse(char *line, cmd_t *cmd);
 
-#endif
+#endif // CMD_PARSER_H

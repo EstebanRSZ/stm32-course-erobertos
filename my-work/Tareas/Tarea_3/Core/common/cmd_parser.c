@@ -1,74 +1,75 @@
-/* Core/common/cmd_parser.c - no hardware in this file: it also compiles on a PC */
-#include <string.h>
-#include "cmd_parser.h"
+// Core/common/cmd_parser.c — sin hardware: este archivo también compila en un PC
+#include <string.h> // strcmp()
+#include "cmd_parser.h" // cmd_t, cmd_id_t y cmd_parse()
 
 typedef struct {
-    const char *name;
-    cmd_id_t    id;
+    const char *name; // Es la Palabra que escribe el usuario
+    cmd_id_t    id; // Identificador asociado
 } cmd_entry_t;
 
+// Tabla de comandos reconocidos (const: queda en la memoria Flash)
 static const cmd_entry_t cmd_table[] = {
     { "help",  CMD_HELP  },
     { "info",  CMD_INFO  },
     { "blink", CMD_BLINK },
     { "echo",  CMD_ECHO  },
-    { "pwm",   CMD_PWM   },     /* nuevo */
+    { "pwm",   CMD_PWM   },
 };
 
-#define CMD_TABLE_LEN  (sizeof cmd_table / sizeof cmd_table[0])
+#define CMD_TABLE_LEN  (sizeof cmd_table / sizeof cmd_table[0]) // Número de filas de la tabla
 
-static bool is_separator(char c);
+static bool is_separator(char c); // Indica si un carácter separa palabras
 
-/* Splits a line into words, in place: every separator becomes '\0'.
-   The first word is looked up in cmd_table; the rest become the arguments.
-   Returns false for an empty line. */
+// Separa una línea en palabras sobre sí misma: cada separador pasa a ser '\0'.
+// La primera palabra se busca en cmd_table; las demás son los argumentos.
+// Devuelve false si la línea está vacía.
 bool cmd_parse(char *line, cmd_t *cmd)
 {
-    const char *words[CMD_MAX_ARGS + 1U];
-    uint8_t word_count = 0U;
-    char *cursor = line;
+    const char *words[CMD_MAX_ARGS + 1U]; // Inicio de cada palabra: el nombre más los argumentos
+    uint8_t word_count = 0U; // Palabras encontradas
+    char *cursor = line; // Posición que se está revisando
 
-    cmd->too_many_args = false;
+    cmd->too_many_args = false; // Se asume que no sobran argumentos
 
-    /* 1. Split the line into words; every separator becomes '\0' */
-    while (*cursor != '\0') {
-        if (is_separator(*cursor)) {
-            *cursor = '\0';
-            cursor++;
-        } else if (word_count == (CMD_MAX_ARGS + 1U)) {
-            cmd->too_many_args = true;
-            break;
+    // 1. Separar la línea en palabras; cada separador pasa a ser '\0'
+    while (*cursor != '\0') { // Recorre la línea hasta el final
+        if (is_separator(*cursor)) { // Es un separador
+            *cursor = '\0'; // Termina la palabra anterior
+            cursor++; // Pasa al siguiente carácter
+        } else if (word_count == (CMD_MAX_ARGS + 1U)) { // Empieza otra palabra y no queda espacio
+            cmd->too_many_args = true; // Marca que sobran argumentos
+            break; // Deja de separar
         } else {
-            words[word_count] = cursor;
-            word_count++;
-            while ((*cursor != '\0') && !is_separator(*cursor)) {
-                cursor++;
+            words[word_count] = cursor; // Guardamos dónde empieza la palabra
+            word_count++; // Cuenta la palabra
+            while ((*cursor != '\0') && !is_separator(*cursor)) { // Avanzamos hasta el final de la palabra
+                cursor++; // Sigue dentro de la palabra
             }
         }
     }
-    if (word_count == 0U) {
-        return false;                   /* empty line */
+    if (word_count == 0U) { // No se encontró ninguna palabra
+        return false; // Línea vacía
     }
 
-    /* 2. Look up the first word in the table */
-    cmd->name = words[0];
-    cmd->id   = CMD_UNKNOWN;
-    for (size_t i = 0U; i < CMD_TABLE_LEN; i++) {
-        if (strcmp(words[0], cmd_table[i].name) == 0) {
-            cmd->id = cmd_table[i].id;
-            break;
+    // 2. Buscar la primera palabra en la tabla
+    cmd->name = words[0]; // La primera palabra es el nombre
+    cmd->id   = CMD_UNKNOWN; // Valor por defecto si no se encuentra
+    for (size_t i = 0U; i < CMD_TABLE_LEN; i++) { // Recorre la tabla
+        if (strcmp(words[0], cmd_table[i].name) == 0) { // strcmp devuelve 0 si son iguales
+            cmd->id = cmd_table[i].id; // Guarda el identificador encontrado
+            break; // Ya lo encontró: sale del for
         }
     }
 
-    /* 3. The remaining words are the arguments */
-    cmd->argc = (uint8_t)(word_count - 1U);
-    for (uint8_t i = 0U; i < cmd->argc; i++) {
-        cmd->argv[i] = words[i + 1U];
+    // 3. Las palabras restantes son los argumentos
+    cmd->argc = (uint8_t)(word_count - 1U); // Se descuenta el nombre
+    for (uint8_t i = 0U; i < cmd->argc; i++) { // Recorre los argumentos
+        cmd->argv[i] = words[i + 1U]; // El índice 0 es el nombre, por eso i + 1
     }
-    return true;
+    return true; // La línea tenía al menos una palabra
 }
 
-/* True for the characters that separate words: space, tab and line endings. */
+// Verdadero para los caracteres que separan palabras: espacio, tabulación y finales de línea
 static bool is_separator(char c)
 {
     return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n');

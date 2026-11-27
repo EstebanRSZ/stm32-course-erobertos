@@ -1,11 +1,11 @@
-/* Core/common/commands.h — what each command does */
-#ifndef COMMANDS_H
-#define COMMANDS_H
+// Core/common/commands.h — qué hace cada comando
+#ifndef COMMANDS_H // Guarda de inclusión
+#define COMMANDS_H // Marca el archivo como ya incluido
 
-#include <stddef.h>
-#include "cmd_parser.h"
+#include <stddef.h> // size_t
+#include "cmd_parser.h" // Tipo cmd_t
 
-/* Runs 'cmd' and writes the answer (one line, no line ending) into 'reply'. */
+// Ejecuta 'cmd' y escribe la respuesta (una línea, sin salto de línea) en 'reply'
 void commands_execute(const cmd_t *cmd, char *reply, size_t reply_size);
 
-#endif
+#endif // COMMANDS_H

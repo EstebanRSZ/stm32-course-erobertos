@@ -1,12 +1,14 @@
-/* Core/app_0_blinky/app.c — Etapa 0: aún sin UART */
+// Core/app_0_blinky/app.c — Etapa 0: aún sin UART
 #include "app.h"
 
+// Se ejecuta una sola vez al iniciar
 void app_init(void)
 {
-    /* nada todavía */
+    // Nada todavía
 }
 
+// Se ejecuta continuamente desde main()
 void app_loop(void)
 {
-    /* nada: el heartbeat corre desde la interrupción de TIM2 */
+    // Nada: el heartbeat corre desde la interrupción de TIM2
 }
