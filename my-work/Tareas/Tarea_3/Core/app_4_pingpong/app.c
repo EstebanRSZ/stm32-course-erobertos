@@ -7,6 +7,7 @@
 #include "system.h"
 #include "cmd_parser.h"
 #include "commands.h"
+#include "pwm.h"
 
 #define RX_BLOCK_SIZE  32U      /* small on purpose: long bursts still split in two */
 #define TX_BUF_SIZE     256U
@@ -52,6 +53,7 @@ static void uart2_send_text(const char *text);
 void app_init(void)
 {
     uart2_init();
+    pwm_init();   // Inicializa la salida PWM en 0 %
     uart2_send_text("\r\nStage 4: ping-pong reception.\r\n");
     uart2_start_rx();
 }

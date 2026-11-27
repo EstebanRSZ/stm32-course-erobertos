@@ -12,6 +12,7 @@ typedef enum {
     CMD_INFO,
     CMD_BLINK,
     CMD_ECHO,
+    CMD_PWM,        /* nuevo */
     CMD_UNKNOWN
 } cmd_id_t;
 

@@ -56,6 +56,7 @@ target_sources(${PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/Core/common/heartbeat.c
   ${CMAKE_SOURCE_DIR}/Core/common/cmd_parser.c
   ${CMAKE_SOURCE_DIR}/Core/common/commands.c
+  ${CMAKE_SOURCE_DIR}/Core/common/pwm.c
 
   ${APP_DIR_${APP}}/app.c
   # HAL drivers — one line per file copied in Step 4
