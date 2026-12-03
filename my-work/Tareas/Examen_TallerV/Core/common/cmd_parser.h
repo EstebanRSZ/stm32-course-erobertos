@@ -1,0 +1,30 @@
+// Core/common/cmd_parser.h — separa una línea de texto en un comando y sus argumentos
+#ifndef CMD_PARSER_H // Guarda de inclusión
+#define CMD_PARSER_H // Marca el archivo como ya incluido
+
+#include <stdbool.h> // bool, true y false
+#include <stdint.h> // uint8_t
+
+#define CMD_MAX_ARGS  4U // Máximo de argumentos después del nombre del comando
+
+// Identificador de cada comando (la primera palabra)
+typedef enum {
+    CMD_HELP, // Lista los comandos
+    CMD_CLOCK, // Reporta las frecuencias del árbol de reloj
+    CMD_MCO, // Controla la salida MCO1
+    CMD_UNKNOWN // El comando no está en la tabla
+} cmd_id_t;
+
+// Resultado de interpretar una línea
+typedef struct {
+    cmd_id_t    id; // Cuál comando es; CMD_UNKNOWN si no está en la tabla
+    const char *name; // La primera palabra, tal como se escribió
+    uint8_t     argc; // Número de argumentos después del nombre
+    const char *argv[CMD_MAX_ARGS]; // Los argumentos, cada uno terminado en '\0'
+    bool        too_many_args; // true si se superó CMD_MAX_ARGS
+} cmd_t;
+
+// Separa 'line' sobre sí misma: los separadores pasan a ser '\0'. Devuelve false si la línea está vacía.
+bool cmd_parse(char *line, cmd_t *cmd);
+
+#endif // CMD_PARSER_H

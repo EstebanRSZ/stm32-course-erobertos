@@ -1,0 +1,39 @@
+/*
+ * stm32f4xx_it.c
+ * Cada vector solo delega en el manejador de la HAL; la HAL limpia las banderas
+ * y llama al callback correspondiente:
+ *   TIM1_TRG_COM_TIM11 -> HAL_TIM_IRQHandler  -> HAL_TIM_PeriodElapsedCallback (app.c)
+ *   USART2             -> HAL_UART_IRQHandler -> callbacks de UART (uart_link.c)
+ *   DMA1_Stream5       -> HAL_DMA_IRQHandler  -> USART2 RX
+ *   DMA1_Stream6       -> HAL_DMA_IRQHandler  -> USART2 TX
+ * Los nombres deben coincidir con la tabla de vectores de startup_stm32f411xx.S
+ */
+#include "stm32f4xx_hal.h"
+#include "heartbeat.h" // htim11
+#include "uart_link.h" // huart2 y sus handles de DMA
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick(); // Requerido por HAL_GetTick() y los timeouts de la HAL
+}
+
+// Vector compartido con TIM1 (trigger y commutation)
+void TIM1_TRG_COM_TIM11_IRQHandler(void)
+{
+    HAL_TIM_IRQHandler(&htim11);
+}
+
+void USART2_IRQHandler(void)
+{
+    HAL_UART_IRQHandler(&huart2); // Línea IDLE, errores y fin de transmisión
+}
+
+void DMA1_Stream5_IRQHandler(void)
+{
+    HAL_DMA_IRQHandler(&hdma_usart2_rx);
+}
+
+void DMA1_Stream6_IRQHandler(void)
+{
+    HAL_DMA_IRQHandler(&hdma_usart2_tx);
+}
