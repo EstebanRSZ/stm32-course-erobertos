@@ -7,8 +7,9 @@
 #include "commands.h" // commands_execute()
 
 #define RX_BLOCK_SIZE  32U // Pequeño a propósito: las ráfagas largas aún se parten en dos
-#define TX_BUF_SIZE   1024U // Cabe la respuesta más larga (help) más el eco
-#define REPLY_SIZE     512U // Respuesta máxima de un comando
+#define TX_BUF_SIZE   2048U // Cabe la respuesta más larga (help) más el eco
+#define REPLY_SIZE    1536U // Respuesta máxima de un comando
+#define DROP_MSG_ROOM   64U // Espacio necesario para avisar de un descarte
 #define LINE_MAX_LEN 63U // Línea de comando más larga, sin el '\0'
 
 // Un bloque de recepción
@@ -30,6 +31,7 @@ static volatile uint32_t rx_pause_count = 0U; // Veces que se pausó la recepci�
 DMA_HandleTypeDef hdma_usart2_tx;
 static uint8_t tx_fill[TX_BUF_SIZE]; // la aplicación agrega texto aquí
 static uint16_t tx_fill_len = 0U; // Bytes que esperan en tx_fill
+static uint32_t tx_drop_count = 0U; // Fragmentos descartados por falta de espacio
 static uint8_t tx_dma_buf[TX_BUF_SIZE]; // El DMA lee de aquí mientras envía
 static volatile bool tx_busy = false; // true mientras se está enviando
 
@@ -40,9 +42,10 @@ static bool line_too_long = false; // true si la línea superó el máximo
 static uint8_t rx_read_index = 0U; // Siguiente bloque a leer
 static uint32_t reported_errors = 0U; // Errores que ya se reportaron
 static uint32_t reported_pauses = 0U; // Pausas que ya se reportaron
+static uint32_t reported_drops = 0U; // Descartes que ya se reportaron
 
 static void line_add_byte(uint8_t new_byte); // Agrega un byte a la línea
-static void line_execute(void); // Ejecuta la línea terminada
+static bool line_execute(void); // Ejecuta la línea terminada; true si va el prompt
 
 static void uart2_send_bytes(const uint8_t *data, uint16_t length); // Pone bytes en espera de envío
 
@@ -63,7 +66,10 @@ bool uart_link_rx_ready(void)
 
 bool uart_link_error_pending(void)
 {
-    return (rx_error_count != reported_errors) || (rx_pause_count != reported_pauses);
+    if ((rx_error_count != reported_errors) || (rx_pause_count != reported_pauses)) {
+        return true;
+    }
+    return (tx_drop_count != reported_drops) && (uart_link_tx_free() >= DROP_MSG_ROOM);
 }
 
 bool uart_link_tx_waiting(void)
@@ -110,6 +116,10 @@ void uart_link_report_errors(void)
     if (rx_pause_count != reported_pauses) {
         reported_pauses = rx_pause_count;
         uart_link_send_text("\r\n[reception paused: both blocks busy, data lost]\r\n");
+    }
+    if ((tx_drop_count != reported_drops) && (uart_link_tx_free() >= DROP_MSG_ROOM)) {
+        reported_drops = tx_drop_count;
+        uart_link_send_text("\r\n[tx buffer full: some text was discarded]\r\n");
     }
 }
 
@@ -263,10 +273,11 @@ static void uart2_start_rx(void)
 }
 
 // Agrega bytes al texto que espera ser enviado y retorna de inmediato.
-// Si no caben, se descarta el fragmento completo: nada espera y nada se corta.
+// Si no caben, se descarta el fragmento completo y se cuenta para avisar después.
 static void uart2_send_bytes(const uint8_t *data, uint16_t length)
 {
     if (length > (TX_BUF_SIZE - tx_fill_len)) { // No hay espacio suficiente
+        tx_drop_count++; // Queda registrado
         return; // Descarta el fragmento
     }
     memcpy(&tx_fill[tx_fill_len], data, length); // Copia al final de lo que ya espera
@@ -277,6 +288,12 @@ static void uart2_send_bytes(const uint8_t *data, uint16_t length)
 void uart_link_send_text(const char *text)
 {
     uart2_send_bytes((const uint8_t *)text, (uint16_t)strlen(text));
+}
+
+// Solo el lazo principal modifica tx_fill_len: no necesita sección crítica
+uint16_t uart_link_tx_free(void)
+{
+    return (uint16_t)(TX_BUF_SIZE - tx_fill_len);
 }
 
 // Si la transmisión está libre y hay texto esperando,
@@ -308,8 +325,9 @@ static void line_add_byte(uint8_t new_byte)
 
     if ((new_byte == '\r') || (new_byte == '\n')) { // Fin de línea
         uart_link_send_text("\r\n"); // Salto de línea en la terminal
-        line_execute(); // Ejecuta el comando
-        uart_link_send_text("> "); // Prompt para el siguiente comando
+        if (line_execute()) { // false si queda una salida larga en curso
+            uart_link_send_text("> "); // Prompt para el siguiente comando
+        }
     } else if (line_len < LINE_MAX_LEN) { // Carácter normal, si hay espacio
         line[line_len] = (char)new_byte; // Guarda el carácter
         line_len++; // Avanza a la siguiente posición
@@ -320,9 +338,10 @@ static void line_add_byte(uint8_t new_byte)
 }
 
 // Convierte la línea terminada en una cadena de C, la interpreta, ejecuta el comando y la vacía para la siguiente
-static void line_execute(void)
+static bool line_execute(void)
 {
     cmd_t cmd; // Comando interpretado
+    bool show_prompt = true;
     static char reply[REPLY_SIZE]; // static: demasiado grande para la pila
 
     if (line_too_long) { // La línea superó el máximo
@@ -330,11 +349,12 @@ static void line_execute(void)
     } else {
         line[line_len] = '\0'; // Toda cadena de C debe terminar en '\0'
         if (cmd_parse(line, &cmd)) { // false si la línea está vacía
-            commands_execute(&cmd, reply, sizeof reply); // Ejecuta y deja la respuesta en reply
+            show_prompt = commands_execute(&cmd, reply, sizeof reply); // Respuesta en reply
             uart_link_send_text(reply); // Envía la respuesta
             uart_link_send_text("\r\n"); // Salto de línea
         }
     }
     line_len = 0U; // Línea lista para empezar de nuevo
     line_too_long = false; // Reinicia el indicador
+    return show_prompt;
 }

@@ -53,7 +53,7 @@ Hay dos buffers en cada sentido para que el DMA y el programa nunca usen la mism
 | 1 | Blink 250 ms con timer (0) | Parcial: TIM2/PA5 | TIM11/PH1 |
 | 2 | 100 MHz + MCO1 por comandos (5) | No: HSI 16 MHz | PLL, LSE, `mco.c` |
 | 3 | UART DMA con comandos (15) | Base lista | 11 comandos obligatorios |
-| 4 | RTC por UART (10) | No | I2C1 + `ds3231.c` |
+| 4 | RTC por UART (10) | No | I2C1 + `ds1307.c` |
 | 5 | ADC 12 bits, 2 canales, trigger por timer, 2x512 (10) | No | `adc_acq.c`, TIM2, DMA2 |
 | 7 | Elemento de salida por comandos (10) | Parcial: 1 PWM | RGB + respiración |
 | 8 | Display (10) | No | `ssd1306.c`, `display_ui.c` |
@@ -76,7 +76,7 @@ El numeral 6 (acelerómetro) no aplica: te corresponde ADC.
 ```
 Core/app/app.c      FSM (app_init / app_loop)
 Core/common/        system, heartbeat, uart_link, cmd_parser, commands, mco,
-                    i2c_bus, ds3231, ssd1306, display_ui, adc_acq, joystick,
+                    i2c_bus, ds1307, ssd1306, display_ui, adc_acq, joystick,
                     button, rgb_led
 ```
 
@@ -91,7 +91,7 @@ Se conserva `app_init()/app_loop()` de la Tarea_3 y dentro de `app_loop()` va la
 | `STATE_DEBOUNCE_CHECK` | `EV_DEBOUNCE_DONE` | Validar pulsación o liberación |
 | `STATE_NEXT_PAGE` | (condicional) | Siguiente pantalla |
 | `STATE_DUMP_CHUNK` | `EV_TX_FREE` con envío pendiente | Encolar unas filas CSV |
-| `STATE_RTC_READ` | `EV_UI_TICK` (100 ms) | Leer DS3231 |
+| `STATE_RTC_READ` | `EV_UI_TICK` (100 ms) | Leer DS1307 |
 | `STATE_DRAW` | (tras la lectura) | Dibujar framebuffer |
 | `STATE_OLED_PAGE` | `EV_PAGE_PENDING` | Enviar 1 de las 8 páginas |
 | `STATE_BLINK` | `EV_BLINK_TICK` | Conmutar PH1 |
@@ -226,7 +226,7 @@ Cambio frente al contexto: la captura ADC sube al segundo lugar porque es obliga
 |---|---|---|---|
 | 1 | 100 MHz, FSM, UART DMA, `help`, blink, MCO | PH1 a 250 ms; PA8 en osciloscopio | jue 3 |
 | 2 | Captura ADC, `adc fs/capture/read/status` | CSV de una senoidal de 2 kHz graficado en el PC | jue 3 / vie 4 |
-| 3 | I2C1, DS3231, comandos RTC | La hora sobrevive a quitar la alimentación | vie 4 |
+| 3 | I2C1, DS1307, comandos RTC | La hora sobrevive a quitar la alimentación | vie 4 |
 | 4 | RGB, respiración, comandos | Color y periodo cambian por UART | vie 4 / sáb 5 |
 | 5 | OLED: encabezado, DATE, RGB, CAPTURE | Páginas correctas | sáb 5 |
 | 6 | Joystick, botón con debounce, pantalla JOYSTICK | Un cambio por pulsación | sáb 5 |
@@ -239,13 +239,13 @@ La gráfica de la señal en la OLED es opcional y va al final.
 - [ ] Revisión de la Nucleo (etiqueta MB1136): C-02 o superior trae el cristal LSE.
 - [ ] PH1 llega al LED de la breadboard (en C-02+ depende de los solder bridges; en Tarea_2 se usó PH1).
 - [ ] Dirección de la OLED (0x3C o 0x3D) y pull-ups presentes en el bus.
-- [ ] Módulo DS3231 alimentado a 3.3 V y con batería. Algunos módulos traen circuito de carga: no usar CR2032 no recargable en ese caso.
+- [ ] Módulo DS1307 alimentado a 3.3 V y con batería. Algunos módulos traen circuito de carga: no usar CR2032 no recargable en ese caso.
 - [ ] Centros y extremos reales del joystick y orientación de los ejes.
 - [ ] LED RGB realmente de cátodo común.
 - [ ] Generador verificado en osciloscopio (0 a 3.3 V) antes de conectar.
 - [ ] Joystick y capacitores de 100 nF retirados de PA4/PA1 antes de conectar el generador.
 - [ ] Preguntar al profesor: ¿una señal o dos? ¿La entrada libre va a GND? ¿El pulsador SW puede quedar conectado?
-- [ ] Existe `Documentos Tecnicos/Examen_Recursos/Breadboard_NucleoSTM_Examen.pdf`, no listado en el contexto: confirmar visualmente que coincide con la v2.
+- [ ] Existe `Documentos Tecnicos/Examen_Recursos/Breadboard_NucleoSTM_Examen.pdf`, no listado en el contexto: ya se confirmo que visualmente que coincide con la v2.
 
 ## 9. Preguntas de repaso para la sustentación
 

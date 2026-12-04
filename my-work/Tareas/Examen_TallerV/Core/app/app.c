@@ -3,7 +3,8 @@
  * @file           : app.c
  * @author         : Esteban Roberto Saiz, erobertos@unal.edu.co
  * @brief          : Examen Taller V. Aplicación organizada como Máquina de
- *                   Estados Finitos (FSM). Etapa 1: reloj, UART, blinky y MCO1.
+ *                   Estados Finitos (FSM). Etapas 1 y 2: reloj, UART,
+ *                   blinky, MCO1 y captura ADC.
  ******************************************************************************
  *
  *** Mapeo de Pines:
@@ -13,6 +14,8 @@
  * - PA8 (HSI, LSE o PLL con prescaler 1..5)
  ** LSE:
  * - PC14 / PC15 (cristal X2 de la Nucleo)
+ ** ADC1 (joystick, o generador con el joystick retirado):
+ * - PA4 -> IN4 (rank 1)      - PA1 -> IN1 (rank 2)
  ** BLINKY TIM11 -> PH1 (cambia cada 250 ms)
  *
  * ===================== FUNCIONAMIENTO ===================== *
@@ -20,28 +23,37 @@
  * - SYSCLK 100 MHz (HSI + PLL). APB1 50 MHz, APB2 100 MHz, timers a 100 MHz.
  * - TIM11: PSC 10000-1, ARR 2500-1 -> UpdateEvent cada 250 ms.
  * - USART2: RX por DMA1 Stream5 (ping-pong + IDLE), TX por DMA1 Stream6.
+ * - TIM2 TRGO (update) dispara ADC1 por hardware; DMA2 Stream0 guarda 1024 datos.
  *
  * ===================== FSM ===================== *
  *
- *   Estado actual     Evento              Estado siguiente   Acción [ENTER]
- *   ----------------  ------------------  -----------------  --------------------------
- *   STATE_IDLE        EV_UART_RX          STATE_UART_RX      -
- *   STATE_IDLE        EV_UART_ERROR       STATE_UART_ERROR   -
- *   STATE_IDLE        EV_BLINK_TICK       STATE_BLINK        -
- *   STATE_IDLE        EV_UART_TX          STATE_UART_TX      -
- *   STATE_UART_RX     (incondicional)     STATE_IDLE         uart_link_process_rx()
- *   STATE_UART_ERROR  (incondicional)     STATE_IDLE         uart_link_report_errors()
- *   STATE_BLINK       (incondicional)     STATE_IDLE         heartbeat_toggle()
- *   STATE_UART_TX     (incondicional)     STATE_IDLE         uart_link_flush()
- *   STATE_ERROR       (cualquiera)        STATE_IDLE         recuperación
+ *   Estado actual        Evento             Estado siguiente       Acción [ENTER]
+ *   -------------------  -----------------  ---------------------  -------------------------
+ *   STATE_IDLE           EV_CAPTURE_ERROR   STATE_CAPTURE_ERROR    -
+ *   STATE_IDLE           EV_CAPTURE_DONE    STATE_CAPTURE_PROCESS  -
+ *   STATE_IDLE           EV_UART_RX         STATE_UART_RX          -
+ *   STATE_IDLE           EV_UART_ERROR      STATE_UART_ERROR       -
+ *   STATE_IDLE           EV_BLINK_TICK      STATE_BLINK            -
+ *   STATE_IDLE           EV_UART_TX         STATE_UART_TX          -
+ *   STATE_IDLE           EV_DUMP            STATE_DUMP_CHUNK       -
+ *   STATE_CAPTURE_ERROR  (incondicional)    STATE_IDLE             adc_acq_abort() y aviso
+ *   STATE_CAPTURE_PROCESS(incondicional)    STATE_IDLE             adc_acq_process() y aviso
+ *   STATE_UART_RX        (incondicional)    STATE_IDLE             uart_link_process_rx()
+ *   STATE_UART_ERROR     (incondicional)    STATE_IDLE             uart_link_report_errors()
+ *   STATE_BLINK          (incondicional)    STATE_IDLE             heartbeat_toggle()
+ *   STATE_UART_TX        (incondicional)    STATE_IDLE             uart_link_flush()
+ *   STATE_DUMP_CHUNK     (incondicional)    STATE_IDLE             adc_dump_step()
+ *   STATE_ERROR          (cualquiera)       STATE_IDLE             recuperación
  *
- *   Prioridad: EV_UART_RX > EV_UART_ERROR > EV_BLINK_TICK > EV_UART_TX
+ *   La prioridad de los eventos es el orden de las filas de STATE_IDLE.
  *
  ******************************************************************************
  */
 #include <stdint.h>
 #include "stm32f4xx_hal.h"
 #include "app.h"
+#include "adc_acq.h"
+#include "adc_dump.h"
 #include "heartbeat.h"
 #include "mco.h"
 #include "uart_link.h"
@@ -53,6 +65,9 @@ typedef enum {
     STATE_UART_ERROR, // Informa errores de recepción
     STATE_BLINK, // Conmuta el LED de estado
     STATE_UART_TX, // Entrega al DMA el texto pendiente
+    STATE_CAPTURE_PROCESS, // Separa las dos señales capturadas
+    STATE_CAPTURE_ERROR, // Detiene una captura fallida
+    STATE_DUMP_CHUNK, // Encola un bloque de filas CSV
     STATE_ERROR, // Estado inválido: vuelve a reposo
     NUM_STATES // Centinela para validar el rango
 } State_t;
@@ -63,7 +78,10 @@ typedef enum {
     EV_UART_RX, // Llegó un bloque por DMA
     EV_UART_ERROR, // Error o pausa de recepción
     EV_BLINK_TICK, // Pasaron 250 ms
-    EV_UART_TX // Hay texto por enviar y el DMA está libre
+    EV_UART_TX, // Hay texto por enviar y el DMA está libre
+    EV_CAPTURE_DONE, // El DMA del ADC terminó
+    EV_CAPTURE_ERROR, // Overrun, error de DMA o tiempo agotado
+    EV_DUMP // Quedan filas CSV y hay espacio para ellas
 } Event_t;
 
 static State_t current_state = STATE_IDLE;
@@ -78,7 +96,8 @@ void app_init(void)
 {
     mco_init();
     uart_link_init();
-    uart_link_send_text("\r\nExamen Taller V - 100 MHz. Type help.\r\n> ");
+    adc_acq_init();
+    uart_link_send_text("\r\nExamen Taller V. Type help.\r\n> ");
     heartbeat_init(); // Último: el blinky arranca con todo el hardware listo
 }
 
@@ -128,6 +147,32 @@ void app_loop(void)
         fsm_goto(STATE_IDLE);
         break;
 
+    case STATE_CAPTURE_PROCESS:
+        if (state_entry_flag) {
+            adc_acq_process();
+            uart_link_send_text("\r\n[adc] capture ready (type adc read)\r\n> ");
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_IDLE);
+        break;
+
+    case STATE_CAPTURE_ERROR:
+        if (state_entry_flag) {
+            adc_acq_abort();
+            uart_link_send_text("\r\n[adc] capture failed\r\n> ");
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_IDLE);
+        break;
+
+    case STATE_DUMP_CHUNK:
+        if (state_entry_flag) {
+            adc_dump_step();
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_IDLE);
+        break;
+
     case STATE_ERROR: // Comparte la recuperación con default
     default:
         fsm_goto(STATE_IDLE);
@@ -138,6 +183,12 @@ void app_loop(void)
 // Convierte banderas en UN evento, por orden de prioridad
 static Event_t get_next_event(void)
 {
+    if (adc_acq_error_pending()) {
+        return EV_CAPTURE_ERROR;
+    }
+    if (adc_acq_done_pending()) {
+        return EV_CAPTURE_DONE;
+    }
     if (uart_link_rx_ready()) { // La bandera se baja al procesar el bloque
         return EV_UART_RX;
     }
@@ -150,6 +201,9 @@ static Event_t get_next_event(void)
     }
     if (uart_link_tx_waiting()) {
         return EV_UART_TX;
+    }
+    if (adc_dump_ready()) {
+        return EV_DUMP;
     }
     return EV_NONE;
 }
@@ -175,6 +229,15 @@ static void fsm_dispatch(Event_t event)
         break;
     case EV_UART_TX:
         fsm_goto(STATE_UART_TX);
+        break;
+    case EV_CAPTURE_DONE:
+        fsm_goto(STATE_CAPTURE_PROCESS);
+        break;
+    case EV_CAPTURE_ERROR:
+        fsm_goto(STATE_CAPTURE_ERROR);
+        break;
+    case EV_DUMP:
+        fsm_goto(STATE_DUMP_CHUNK);
         break;
     case EV_NONE:
     default:

@@ -6,9 +6,12 @@
  *   USART2             -> HAL_UART_IRQHandler -> callbacks de UART (uart_link.c)
  *   DMA1_Stream5       -> HAL_DMA_IRQHandler  -> USART2 RX
  *   DMA1_Stream6       -> HAL_DMA_IRQHandler  -> USART2 TX
+ *   DMA2_Stream0       -> HAL_DMA_IRQHandler  -> HAL_ADC_ConvCpltCallback (adc_acq.c)
+ *   ADC                -> HAL_ADC_IRQHandler  -> HAL_ADC_ErrorCallback (overrun)
  * Los nombres deben coincidir con la tabla de vectores de startup_stm32f411xx.S
  */
 #include "stm32f4xx_hal.h"
+#include "adc_acq.h" // hadc1 y hdma_adc1
 #include "heartbeat.h" // htim11
 #include "uart_link.h" // huart2 y sus handles de DMA
 
@@ -36,4 +39,14 @@ void DMA1_Stream5_IRQHandler(void)
 void DMA1_Stream6_IRQHandler(void)
 {
     HAL_DMA_IRQHandler(&hdma_usart2_tx);
+}
+
+void DMA2_Stream0_IRQHandler(void)
+{
+    HAL_DMA_IRQHandler(&hdma_adc1);
+}
+
+void ADC_IRQHandler(void)
+{
+    HAL_ADC_IRQHandler(&hadc1);
 }

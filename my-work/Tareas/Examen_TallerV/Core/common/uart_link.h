@@ -24,5 +24,6 @@ void uart_link_report_errors(void); // Avisa por la terminal
 void uart_link_flush(void); // Entrega al DMA el texto en espera
 
 void uart_link_send_text(const char *text); // Encola texto; no bloquea
+uint16_t uart_link_tx_free(void); // Bytes que todavía caben en espera de envío
 
 #endif // UART_LINK_H

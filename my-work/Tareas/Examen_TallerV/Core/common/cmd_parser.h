@@ -12,6 +12,7 @@ typedef enum {
     CMD_HELP, // Lista los comandos
     CMD_CLOCK, // Reporta las frecuencias del árbol de reloj
     CMD_MCO, // Controla la salida MCO1
+    CMD_ADC, // Captura y lectura de las señales
     CMD_UNKNOWN // El comando no está en la tabla
 } cmd_id_t;
 

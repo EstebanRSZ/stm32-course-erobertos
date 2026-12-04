@@ -12,6 +12,7 @@ static const cmd_entry_t cmd_table[] = {
     { "help",  CMD_HELP  },
     { "clock", CMD_CLOCK },
     { "mco",   CMD_MCO   },
+    { "adc",   CMD_ADC   },
 };
 
 #define CMD_TABLE_LEN  (sizeof cmd_table / sizeof cmd_table[0]) // Número de filas de la tabla

@@ -4,6 +4,8 @@
 #include <string.h> // strcmp()
 #include "stm32f4xx_hal.h" // Frecuencias del reloj
 #include "commands.h"
+#include "adc_acq.h"
+#include "adc_dump.h"
 #include "mco.h"
 #include "system.h" // Reloj de los timers
 
@@ -12,13 +14,20 @@ static void cmd_mco(const cmd_t *cmd, char *reply, size_t size);
 static void cmd_mco_source(const char *arg, char *reply, size_t size);
 static void cmd_mco_div(const char *arg, char *reply, size_t size);
 static void mco_report(const char *prefix, char *reply, size_t size);
+static bool cmd_adc(const cmd_t *cmd, char *reply, size_t size);
+static void cmd_adc_fs(const char *arg, char *reply, size_t size);
+static void cmd_adc_capture(char *reply, size_t size);
+static bool cmd_adc_read(char *reply, size_t size);
+static void cmd_adc_status(char *reply, size_t size);
 
 // Ejecuta un comando ya interpretado y escribe su respuesta en reply (sin salto de línea final).
-void commands_execute(const cmd_t *cmd, char *reply, size_t size)
+bool commands_execute(const cmd_t *cmd, char *reply, size_t size)
 {
+    bool show_prompt = true;
+
     if (cmd->too_many_args) {
         (void)snprintf(reply, size, "error: too many arguments");
-        return;
+        return show_prompt;
     }
     switch (cmd->id) {
     case CMD_HELP: // Solo se listan los comandos implementados
@@ -28,7 +37,11 @@ void commands_execute(const cmd_t *cmd, char *reply, size_t size)
                        "  clock                    clock tree frequencies\r\n"
                        "  mco source <hsi|lse|pll> select MCO1 signal (PA8)\r\n"
                        "  mco div <1..5>           select MCO1 prescaler\r\n"
-                       "  mco status               current MCO1 setting");
+                       "  mco status               current MCO1 setting\r\n"
+                       "  adc fs <6000..100000>    sampling frequency in Hz\r\n"
+                       "  adc capture              capture 512 samples of PA4 and PA1\r\n"
+                       "  adc read                 print captured data (CSV)\r\n"
+                       "  adc status               acquisition state");
         break;
     case CMD_CLOCK:
         cmd_clock(reply, size);
@@ -36,11 +49,16 @@ void commands_execute(const cmd_t *cmd, char *reply, size_t size)
     case CMD_MCO:
         cmd_mco(cmd, reply, size);
         break;
+    case CMD_ADC:
+        show_prompt = cmd_adc(cmd, reply, size);
+        break;
     case CMD_UNKNOWN: // Comparte la respuesta con default
     default:
         (void)snprintf(reply, size, "error: unknown command '%s' (type help)", cmd->name);
         break;
     }
+    // Durante un envío CSV el prompt quedaría pegado a la fila siguiente
+    return show_prompt && !adc_dump_active();
 }
 
 // Frecuencias calculadas por la HAL a partir de los registros de RCC
@@ -111,4 +129,78 @@ static void mco_report(const char *prefix, char *reply, size_t size)
                    mco_source_name(mco_get_source()), (unsigned long)mco_get_div(),
                    (unsigned long)mco_get_output_hz(),
                    mco_lse_ready() ? "ready" : "not ready");
+}
+
+// "adc fs <hz>", "adc capture", "adc read" y "adc status"
+static bool cmd_adc(const cmd_t *cmd, char *reply, size_t size)
+{
+    bool show_prompt = true;
+
+    if ((cmd->argc == 2U) && (strcmp(cmd->argv[0], "fs") == 0)) {
+        cmd_adc_fs(cmd->argv[1], reply, size);
+    } else if ((cmd->argc == 1U) && (strcmp(cmd->argv[0], "capture") == 0)) {
+        cmd_adc_capture(reply, size);
+    } else if ((cmd->argc == 1U) && (strcmp(cmd->argv[0], "read") == 0)) {
+        show_prompt = cmd_adc_read(reply, size);
+    } else if ((cmd->argc == 1U) && (strcmp(cmd->argv[0], "status") == 0)) {
+        cmd_adc_status(reply, size);
+    } else {
+        (void)snprintf(reply, size, "usage: adc fs <hz> | adc capture | adc read | adc status");
+    }
+    return show_prompt;
+}
+
+static void cmd_adc_fs(const char *arg, char *reply, size_t size)
+{
+    char *end = NULL;
+    long fs = strtol(arg, &end, 10);
+
+    if ((end == arg) || (*end != '\0') || (fs < (long)ADC_FS_MIN_HZ) || (fs > (long)ADC_FS_MAX_HZ)) {
+        (void)snprintf(reply, size, "error: fs must be %u to %u Hz", ADC_FS_MIN_HZ, ADC_FS_MAX_HZ);
+        return;
+    }
+    if (!adc_acq_set_fs((uint32_t)fs)) { // Dentro del rango solo falla si está capturando
+        (void)snprintf(reply, size, "error: capture in progress");
+        return;
+    }
+    uint32_t chz = adc_acq_get_fs_chz();
+    (void)snprintf(reply, size, "ok: fs = %lu.%02lu Hz per channel",
+                   (unsigned long)(chz / 100U), (unsigned long)(chz % 100U));
+}
+
+static void cmd_adc_capture(char *reply, size_t size)
+{
+    if (adc_dump_active()) { // Una captura nueva sobrescribiría los datos que se envían
+        (void)snprintf(reply, size, "error: busy sending data");
+    } else if (adc_acq_state() == ADC_ACQ_CAPTURING) {
+        (void)snprintf(reply, size, "error: capture in progress");
+    } else if (!adc_acq_start()) {
+        (void)snprintf(reply, size, "error: ADC did not start");
+    } else {
+        (void)snprintf(reply, size, "ok: capture started");
+    }
+}
+
+// Solo escribe el encabezado; las filas las envía adc_dump_step() desde la FSM
+static bool cmd_adc_read(char *reply, size_t size)
+{
+    if (!adc_dump_start()) {
+        (void)snprintf(reply, size, "%s", adc_dump_active() ? "error: busy sending data"
+                                                            : "error: no data (run adc capture)");
+        return true;
+    }
+    uint32_t chz = adc_acq_data_fs_chz();
+    (void)snprintf(reply, size, "# Fs=%lu.%02lu Hz\r\n# Samples=%u\r\nIndex,PA4,PA1",
+                   (unsigned long)(chz / 100U), (unsigned long)(chz % 100U), ADC_SAMPLES);
+    return false;
+}
+
+static void cmd_adc_status(char *reply, size_t size)
+{
+    static const char *const names[] = { "IDLE", "CAPTURING", "READY", "ERROR" };
+    uint32_t chz = adc_acq_get_fs_chz();
+
+    (void)snprintf(reply, size, "adc: %s, fs = %lu.%02lu Hz, %u samples per channel (PA4, PA1)",
+                   names[adc_acq_state()],
+                   (unsigned long)(chz / 100U), (unsigned long)(chz % 100U), ADC_SAMPLES);
 }

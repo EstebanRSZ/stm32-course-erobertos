@@ -2,10 +2,12 @@
 #ifndef COMMANDS_H // Guarda de inclusión
 #define COMMANDS_H // Marca el archivo como ya incluido
 
+#include <stdbool.h> // bool
 #include <stddef.h> // size_t
 #include "cmd_parser.h" // Tipo cmd_t
 
-// Ejecuta 'cmd' y escribe la respuesta (una línea, sin salto de línea) en 'reply'
-void commands_execute(const cmd_t *cmd, char *reply, size_t reply_size);
+// Ejecuta 'cmd' y escribe la respuesta (sin salto de línea final) en 'reply'.
+// Devuelve false si el prompt debe esperar porque sigue una salida larga.
+bool commands_execute(const cmd_t *cmd, char *reply, size_t reply_size);
 
 #endif // COMMANDS_H

@@ -43,6 +43,8 @@ target_sources(${PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/Core/common/cmd_parser.c
   ${CMAKE_SOURCE_DIR}/Core/common/commands.c
   ${CMAKE_SOURCE_DIR}/Core/common/mco.c
+  ${CMAKE_SOURCE_DIR}/Core/common/adc_acq.c
+  ${CMAKE_SOURCE_DIR}/Core/common/adc_dump.c
   ${CMAKE_SOURCE_DIR}/Core/app/app.c
 
   # Drivers HAL: una línea por archivo
