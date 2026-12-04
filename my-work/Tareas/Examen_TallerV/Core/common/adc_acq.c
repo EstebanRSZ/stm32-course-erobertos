@@ -1,4 +1,5 @@
 // Core/common/adc_acq.c — TIM2 TRGO -> ADC1 (scan de 2 canales) -> DMA2 -> memoria
+// El mismo hardware sirve al joystick (DMA circular) y a la captura (DMA normal)
 #include "adc_acq.h"
 #include "system.h" // Error_Handler() y reloj de los timers
 
@@ -14,12 +15,16 @@ static TIM_HandleTypeDef htim2; // Solo genera TRGO: no usa interrupción
 static uint16_t adc_dma_buf[ADC_DMA_LENGTH]; // Intercalado: PA4, PA1, PA4, PA1...
 static uint16_t adc_pa4[ADC_SAMPLES]; // Señal 1 (rank 1, ADC1_IN4)
 static uint16_t adc_pa1[ADC_SAMPLES]; // Señal 2 (rank 2, ADC1_IN1)
+// Buffer aparte para el joystick: nunca toca una captura guardada. [0] = PA4, [1] = PA1
+static volatile uint16_t joy_dma_buf[ADC_CHANNELS];
 
 static adc_acq_state_t state = ADC_ACQ_IDLE;
 static uint32_t tim_ticks = 0U; // Periodo de TIM2 en ciclos: ARR + 1
 static uint32_t data_fs_chz = 0U; // Fs de los datos guardados
 static uint32_t start_ms = 0U; // HAL_GetTick() al arrancar la captura
 static uint32_t timeout_ms = 0U; // Tiempo máximo de la captura en curso
+static adc_mode_t mode = ADC_MODE_JOYSTICK;
+static bool joy_running = false; // true: el DMA circular está llenando joy_dma_buf
 
 static volatile uint8_t done_flag = 0U; // La levanta el fin del DMA
 static volatile uint8_t error_flag = 0U; // La levanta un overrun o error de DMA
@@ -28,11 +33,49 @@ static void adc1_init(void);
 static void adc1_config_channel(uint32_t channel, uint32_t rank);
 static void tim2_init(void);
 static void hardware_stop(void);
+static bool dma_configure(uint32_t dma_mode, FunctionalState continuous_requests);
+static bool joystick_start(void);
+static void joystick_resume(void);
 
 void adc_acq_init(void)
 {
     adc1_init();
     tim2_init();
+    joystick_resume();
+}
+
+bool adc_acq_set_mode(adc_mode_t new_mode)
+{
+    if (state == ADC_ACQ_CAPTURING) {
+        return false;
+    }
+    hardware_stop();
+    mode = new_mode;
+    return (mode != ADC_MODE_JOYSTICK) || joystick_start();
+}
+
+adc_mode_t adc_acq_mode(void)
+{
+    return mode;
+}
+
+bool adc_acq_joystick_read(uint16_t *pa4, uint16_t *pa1)
+{
+    if ((state == ADC_ACQ_CAPTURING) || (mode != ADC_MODE_JOYSTICK)) {
+        return false;
+    }
+    if (!joy_running || (error_flag == 1U)) { // Overrun o error: se reinicia el flujo
+        hardware_stop();
+        (void)joystick_start();
+        return false;
+    }
+    // TCIF queda arriba tras la primera pareja (su interrupción está deshabilitada)
+    if (__HAL_DMA_GET_FLAG(&hdma_adc1, DMA_FLAG_TCIF0_4) == RESET) {
+        return false;
+    }
+    *pa4 = joy_dma_buf[0];
+    *pa1 = joy_dma_buf[1];
+    return true;
 }
 
 // ticks = F_TIM2 / fs, truncado: la Fs real nunca queda por debajo de la pedida
@@ -42,7 +85,7 @@ bool adc_acq_set_fs(uint32_t fs_hz)
         return false;
     }
     tim_ticks = system_apb1_timer_hz() / fs_hz; // 100 MHz / 20 kHz = 5000
-    __HAL_TIM_SET_AUTORELOAD(&htim2, tim_ticks - 1U); // TIM2->ARR, con el timer detenido
+    // TIM2->ARR se escribe al arrancar la captura: ahora puede estar marcando el joystick
     return true;
 }
 
@@ -63,6 +106,7 @@ bool adc_acq_start(void)
     if (state == ADC_ACQ_CAPTURING) {
         return false;
     }
+    hardware_stop(); // Detiene el flujo del joystick antes de reconfigurar
     done_flag = 0U;
     error_flag = 0U;
     data_fs_chz = adc_acq_get_fs_chz();
@@ -70,13 +114,14 @@ bool adc_acq_start(void)
                  + ADC_TIMEOUT_MARGIN_MS;
 
     // La HAL pide uint32_t*, pero el DMA escribe medias palabras (ver PDATAALIGN/MDATAALIGN)
-    if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_dma_buf, ADC_DMA_LENGTH) != HAL_OK) {
-        hardware_stop();
-        state = ADC_ACQ_ERROR;
+    if (!dma_configure(DMA_NORMAL, DISABLE) ||
+        (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_dma_buf, ADC_DMA_LENGTH) != HAL_OK)) {
+        adc_acq_abort();
         return false;
     }
     state = ADC_ACQ_CAPTURING;
     start_ms = HAL_GetTick();
+    __HAL_TIM_SET_AUTORELOAD(&htim2, tim_ticks - 1U);
     __HAL_TIM_SET_COUNTER(&htim2, 0U);
     if (HAL_TIM_Base_Start(&htim2) != HAL_OK) { // CEN = 1: empiezan los TRGO
         adc_acq_abort();
@@ -97,13 +142,11 @@ bool adc_acq_done_pending(void)
 
 bool adc_acq_error_pending(void)
 {
-    if (state != ADC_ACQ_CAPTURING) {
+    // Con las 1024 transferencias completas los datos son válidos, haya pasado lo que haya pasado después
+    if ((state != ADC_ACQ_CAPTURING) || (done_flag == 1U)) {
         return false;
     }
-    if (error_flag == 1U) {
-        return true;
-    }
-    return (done_flag == 0U) && ((HAL_GetTick() - start_ms) > timeout_ms);
+    return (error_flag == 1U) || ((HAL_GetTick() - start_ms) > timeout_ms);
 }
 
 void adc_acq_process(void)
@@ -115,6 +158,7 @@ void adc_acq_process(void)
         adc_pa1[i] = adc_dma_buf[(ADC_CHANNELS * i) + 1U]; // Impares: rank 2
     }
     state = ADC_ACQ_READY;
+    joystick_resume(); // Los resultados ya están a salvo en sus dos arreglos
 }
 
 void adc_acq_abort(void)
@@ -123,6 +167,7 @@ void adc_acq_abort(void)
     done_flag = 0U;
     error_flag = 0U;
     state = ADC_ACQ_ERROR;
+    joystick_resume();
 }
 
 bool adc_acq_get_sample(uint16_t index, uint16_t *pa4, uint16_t *pa1)
@@ -254,4 +299,50 @@ static void hardware_stop(void)
 {
     (void)HAL_TIM_Base_Stop(&htim2);
     (void)HAL_ADC_Stop_DMA(&hadc1); // ADON = 0 y CR2.DMA = 0
+    joy_running = false;
+}
+
+// Cambia el modo del stream (normal o circular) y el bit DDS; solo con el ADC detenido
+static bool dma_configure(uint32_t dma_mode, FunctionalState continuous_requests)
+{
+    hdma_adc1.Init.Mode = dma_mode; // DMA2_Stream0->CR.CIRC
+    if (HAL_DMA_Init(&hdma_adc1) != HAL_OK) {
+        return false;
+    }
+    hadc1.Init.DMAContinuousRequests = continuous_requests;
+    if (continuous_requests == ENABLE) {
+        SET_BIT(hadc1.Instance->CR2, ADC_CR2_DDS); // Sigue pidiendo DMA tras la última transferencia
+    } else {
+        CLEAR_BIT(hadc1.Instance->CR2, ADC_CR2_DDS);
+    }
+    return true;
+}
+
+// TIM2 a 100 Hz -> ADC1 (PA4, PA1) -> DMA circular de 2 datos; sin interrupciones de DMA
+static bool joystick_start(void)
+{
+    error_flag = 0U;
+    if (!dma_configure(DMA_CIRCULAR, ENABLE) ||
+        (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)joy_dma_buf, ADC_CHANNELS) != HAL_OK)) {
+        hardware_stop();
+        return false;
+    }
+    // Con TIM2 aún detenido: la CPU solo lee el buffer cuando redibuja la pantalla
+    __HAL_DMA_DISABLE_IT(&hdma_adc1, DMA_IT_TC | DMA_IT_HT);
+    __HAL_TIM_SET_AUTORELOAD(&htim2, (system_apb1_timer_hz() / ADC_JOY_FS_HZ) - 1U);
+    __HAL_TIM_SET_COUNTER(&htim2, 0U);
+    if (HAL_TIM_Base_Start(&htim2) != HAL_OK) {
+        hardware_stop();
+        return false;
+    }
+    joy_running = true;
+    return true;
+}
+
+// Después de una captura vuelve al modo elegido; si falla, adc_acq_joystick_read() reintenta
+static void joystick_resume(void)
+{
+    if (mode == ADC_MODE_JOYSTICK) {
+        (void)joystick_start();
+    }
 }

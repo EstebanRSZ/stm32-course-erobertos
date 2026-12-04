@@ -16,6 +16,7 @@ static const cmd_entry_t cmd_table[] = {
     { "rtc",   CMD_RTC   },
     { "i2c",   CMD_I2C   },
     { "rgb",   CMD_RGB   },
+    { "joy",   CMD_JOY   },
 };
 
 #define CMD_TABLE_LEN  (sizeof cmd_table / sizeof cmd_table[0]) // Número de filas de la tabla

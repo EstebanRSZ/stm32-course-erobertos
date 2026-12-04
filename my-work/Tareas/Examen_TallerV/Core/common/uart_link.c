@@ -6,7 +6,7 @@
 #include "cmd_parser.h" // cmd_parse() y el tipo cmd_t
 #include "commands.h" // commands_execute()
 
-#define RX_BLOCK_SIZE  32U // Pequeño a propósito: las ráfagas largas aún se parten en dos
+#define RX_BLOCK_SIZE 128U // Enviar una página a la OLED ocupa el lazo 12 ms (unos 138 bytes)
 #define TX_BUF_SIZE   2048U // Cabe la respuesta más larga (help) más el eco
 #define REPLY_SIZE    1536U // Respuesta máxima de un comando
 #define DROP_MSG_ROOM   64U // Espacio necesario para avisar de un descarte

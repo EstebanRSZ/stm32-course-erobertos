@@ -10,6 +10,7 @@
 #define ADC_FS_MIN_HZ     6000U // Más del doble de 3000 Hz (Nyquist)
 #define ADC_FS_MAX_HZ   100000U // Periodo 10 us; los dos canales tardan 7,68 us
 #define ADC_FS_DEFAULT_HZ 20000U
+#define ADC_JOY_FS_HZ      100U // Lecturas del joystick por segundo (TIM2 ARR = 999999)
 
 // Estado de la captura
 typedef enum {
@@ -19,11 +20,22 @@ typedef enum {
     ADC_ACQ_ERROR // Overrun, error de DMA o tiempo agotado
 } adc_acq_state_t;
 
+// Qué hace el ADC mientras no hay una captura en curso
+typedef enum {
+    ADC_MODE_JOYSTICK, // Lectura continua de PA4/PA1 con DMA circular
+    ADC_MODE_CAPTURE // ADC en reposo entre capturas (generador conectado)
+} adc_mode_t;
+
 // Handles usados por stm32f4xx_it.c
 extern ADC_HandleTypeDef hadc1;
 extern DMA_HandleTypeDef hdma_adc1;
 
-void adc_acq_init(void); // Configura PA4/PA1, ADC1, DMA2 y TIM2 (sin arrancar)
+void adc_acq_init(void); // Configura PA4/PA1, ADC1, DMA2 y TIM2; arranca en modo joystick
+
+bool adc_acq_set_mode(adc_mode_t new_mode); // false si hay una captura en curso o no arranca
+adc_mode_t adc_acq_mode(void);
+// Última pareja del joystick; false si el ADC está capturando, en reposo o aún sin datos
+bool adc_acq_joystick_read(uint16_t *pa4, uint16_t *pa1);
 
 bool adc_acq_set_fs(uint32_t fs_hz); // false si está fuera de rango o capturando
 uint32_t adc_acq_get_fs_chz(void); // Fs real configurada, en centésimas de Hz

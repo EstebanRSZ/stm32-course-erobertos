@@ -3,8 +3,8 @@
  * @file           : app.c
  * @author         : Esteban Roberto Saiz, erobertos@unal.edu.co
  * @brief          : Examen Taller V. Aplicación organizada como Máquina de
- *                   Estados Finitos (FSM). Etapas 1 a 4: reloj, UART,
- *                   blinky, MCO1, captura ADC, RTC DS1307 y LED RGB.
+ *                   Estados Finitos (FSM). Etapas 1 a 6: reloj, UART,
+ *                   blinky, MCO1, captura ADC, RTC, LED RGB, OLED y joystick.
  ******************************************************************************
  *
  *** Mapeo de Pines:
@@ -15,8 +15,10 @@
  ** LSE:
  * - PC14 / PC15 (cristal X2 de la Nucleo)
  ** ADC1 (joystick, o generador con el joystick retirado):
- * - PA4 -> IN4 (rank 1)      - PA1 -> IN1 (rank 2)
- ** I2C1 - AF4, open-drain (RTC DS1307, dirección 0x68):
+ * - PA4 -> IN4 (rank 1, eje X)      - PA1 -> IN1 (rank 2, eje Y)
+ ** Pulsador del joystick:
+ * - SW -> PA0 (EXTI0, pull-up interno, flanco de bajada)
+ ** I2C1 - AF4, open-drain (RTC DS1307 en 0x68, OLED SSD1306 en 0x3C o 0x3D):
  * - SCL -> PB8     - SDA -> PB9
  ** LED RGB cátodo común, TIM3 - AF2, 330 ohm por color:
  * - R -> PC6 (CH1)   - G -> PC8 (CH3)   - B -> PC9 (CH4)
@@ -30,8 +32,13 @@
  * - TIM2 TRGO (update) dispara ADC1 por hardware; DMA2 Stream0 guarda 1024 datos.
  * - TIM3: PSC 100-1, ARR 1000-1 -> PWM de 1 kHz. Cada update pide una ráfaga a
  *   DMA1 Stream2 (canal 5) que escribe CCR1..CCR4: la respiración no usa CPU.
- * - I2C1 a 100 kHz en polling con timeout (el examen no exige IT ni DMA).
- *   Los comandos rtc/i2c/rgb se ejecutan dentro de STATE_UART_RX.
+ * - I2C1 a 100 kHz (máximo del DS1307) en polling con timeout (el examen no
+ *   exige IT ni DMA). Los comandos se ejecutan dentro de STATE_UART_RX.
+ * - Joystick: TIM2 a 100 Hz dispara ADC1 y el DMA circular guarda la pareja. Una
+ *   captura detiene ese flujo, usa DMA normal y al terminar lo reanuda.
+ * - OLED: cada 100 ms (SysTick) se lee el RTC y se redibuja el framebuffer; se
+ *   envía UNA página cambiada por pasada de la FSM (unos 12 ms).
+ * - TIM10: PSC 10000-1, ARR 300-1, one-pulse -> ventana de debounce de 30 ms.
  *
  * ===================== FSM ===================== *
  *
@@ -41,16 +48,27 @@
  *   STATE_IDLE           EV_CAPTURE_DONE    STATE_CAPTURE_PROCESS  -
  *   STATE_IDLE           EV_UART_RX         STATE_UART_RX          -
  *   STATE_IDLE           EV_UART_ERROR      STATE_UART_ERROR       -
+ *   STATE_IDLE           EV_BUTTON_EDGE     STATE_DEBOUNCE_START   -
+ *   STATE_IDLE           EV_DEBOUNCE_DONE   STATE_DEBOUNCE_CHECK   -
  *   STATE_IDLE           EV_BLINK_TICK      STATE_BLINK            -
  *   STATE_IDLE           EV_UART_TX         STATE_UART_TX          -
  *   STATE_IDLE           EV_DUMP            STATE_DUMP_CHUNK       -
+ *   STATE_IDLE           EV_UI_TICK         STATE_RTC_READ         -
+ *   STATE_IDLE           EV_OLED_PAGE       STATE_OLED_PAGE        -
  *   STATE_CAPTURE_ERROR  (incondicional)    STATE_IDLE             adc_acq_abort() y aviso
  *   STATE_CAPTURE_PROCESS(incondicional)    STATE_IDLE             adc_acq_process() y aviso
  *   STATE_UART_RX        (incondicional)    STATE_IDLE             uart_link_process_rx()
  *   STATE_UART_ERROR     (incondicional)    STATE_IDLE             uart_link_report_errors()
+ *   STATE_DEBOUNCE_START (incondicional)    STATE_IDLE             button_start_debounce()
+ *   STATE_DEBOUNCE_CHECK pulsación válida   STATE_NEXT_PAGE        button_end_window()
+ *   STATE_DEBOUNCE_CHECK en otro caso       STATE_IDLE             button_end_window()
+ *   STATE_NEXT_PAGE      (incondicional)    STATE_IDLE             display_ui_next_page()
  *   STATE_BLINK          (incondicional)    STATE_IDLE             heartbeat_toggle()
  *   STATE_UART_TX        (incondicional)    STATE_IDLE             uart_link_flush()
  *   STATE_DUMP_CHUNK     (incondicional)    STATE_IDLE             adc_dump_step()
+ *   STATE_RTC_READ       (incondicional)    STATE_DRAW             display_ui_read_rtc()
+ *   STATE_DRAW           (incondicional)    STATE_IDLE             display_ui_draw()
+ *   STATE_OLED_PAGE      (incondicional)    STATE_IDLE             ssd1306_flush_step()
  *   STATE_ERROR          (cualquiera)       STATE_IDLE             recuperación
  *
  *   La prioridad de los eventos es el orden de las filas de STATE_IDLE.
@@ -62,10 +80,13 @@
 #include "app.h"
 #include "adc_acq.h"
 #include "adc_dump.h"
+#include "button.h"
+#include "display_ui.h"
 #include "heartbeat.h"
 #include "i2c_bus.h"
 #include "mco.h"
 #include "rgb_led.h"
+#include "ssd1306.h"
 #include "uart_link.h"
 
 // Estados de la FSM (el QUÉ)
@@ -78,6 +99,12 @@ typedef enum {
     STATE_CAPTURE_PROCESS, // Separa las dos señales capturadas
     STATE_CAPTURE_ERROR, // Detiene una captura fallida
     STATE_DUMP_CHUNK, // Encola un bloque de filas CSV
+    STATE_DEBOUNCE_START, // Abre la ventana de debounce del pulsador
+    STATE_DEBOUNCE_CHECK, // Decide al terminar la ventana
+    STATE_NEXT_PAGE, // Avanza a la siguiente pantalla
+    STATE_RTC_READ, // Lee fecha y hora para la OLED
+    STATE_DRAW, // Redibuja el framebuffer
+    STATE_OLED_PAGE, // Envía una página al display
     STATE_ERROR, // Estado inválido: vuelve a reposo
     NUM_STATES // Centinela para validar el rango
 } State_t;
@@ -91,12 +118,18 @@ typedef enum {
     EV_UART_TX, // Hay texto por enviar y el DMA está libre
     EV_CAPTURE_DONE, // El DMA del ADC terminó
     EV_CAPTURE_ERROR, // Overrun, error de DMA o tiempo agotado
-    EV_DUMP // Quedan filas CSV y hay espacio para ellas
+    EV_DUMP, // Quedan filas CSV y hay espacio para ellas
+    EV_BUTTON_EDGE, // Flanco de bajada en PA0 (aún puede ser un rebote)
+    EV_DEBOUNCE_DONE, // Venció la ventana de TIM10
+    EV_UI_TICK, // Toca actualizar la pantalla
+    EV_OLED_PAGE // Hay páginas por enviar
 } Event_t;
 
 static State_t current_state = STATE_IDLE;
 static uint8_t state_entry_flag = 1U; // 1 al llegar a un estado: [ENTER] corre una vez
 static volatile uint8_t blink_flag = 0U; // La levanta el callback de TIM11
+static volatile uint8_t button_flag = 0U; // La levanta EXTI0
+static volatile uint8_t debounce_flag = 0U; // La levanta el callback de TIM10
 
 static Event_t get_next_event(void);
 static void fsm_goto(State_t next);
@@ -109,6 +142,8 @@ void app_init(void)
     adc_acq_init();
     i2c_bus_init(); // El RTC no se escribe al arrancar: conserva su hora
     rgb_led_init();
+    display_ui_init(); // Si la OLED no está, el resto sigue funcionando
+    button_init();
     uart_link_send_text("\r\nExamen Taller V. Type help.\r\n> ");
     heartbeat_init(); // Último: el blinky arranca con todo el hardware listo
 }
@@ -185,6 +220,54 @@ void app_loop(void)
         fsm_goto(STATE_IDLE);
         break;
 
+    case STATE_DEBOUNCE_START:
+        if (state_entry_flag) {
+            button_start_debounce();
+            button_flag = 0U; // Rebotes que entraron antes de enmascarar EXTI0
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_IDLE);
+        break;
+
+    case STATE_DEBOUNCE_CHECK: // Transición condicional: depende del pin en este instante
+        if (state_entry_flag) {
+            state_entry_flag = 0U;
+            fsm_goto(button_end_window() ? STATE_NEXT_PAGE : STATE_IDLE);
+        }
+        break;
+
+    case STATE_NEXT_PAGE:
+        if (state_entry_flag) {
+            display_ui_next_page();
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_IDLE);
+        break;
+
+    case STATE_RTC_READ:
+        if (state_entry_flag) {
+            display_ui_read_rtc();
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_DRAW);
+        break;
+
+    case STATE_DRAW:
+        if (state_entry_flag) {
+            display_ui_draw();
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_IDLE);
+        break;
+
+    case STATE_OLED_PAGE:
+        if (state_entry_flag) {
+            ssd1306_flush_step();
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_IDLE);
+        break;
+
     case STATE_ERROR: // Comparte la recuperación con default
     default:
         fsm_goto(STATE_IDLE);
@@ -207,6 +290,14 @@ static Event_t get_next_event(void)
     if (uart_link_error_pending()) {
         return EV_UART_ERROR;
     }
+    if (button_flag == 1U) {
+        button_flag = 0U;
+        return EV_BUTTON_EDGE;
+    }
+    if (debounce_flag == 1U) {
+        debounce_flag = 0U;
+        return EV_DEBOUNCE_DONE;
+    }
     if (blink_flag == 1U) {
         blink_flag = 0U;
         return EV_BLINK_TICK;
@@ -216,6 +307,12 @@ static Event_t get_next_event(void)
     }
     if (adc_dump_ready()) {
         return EV_DUMP;
+    }
+    if (display_ui_due()) {
+        return EV_UI_TICK;
+    }
+    if (ssd1306_flush_pending()) { // De último: es la tarea más lenta
+        return EV_OLED_PAGE;
     }
     return EV_NONE;
 }
@@ -251,6 +348,18 @@ static void fsm_dispatch(Event_t event)
     case EV_DUMP:
         fsm_goto(STATE_DUMP_CHUNK);
         break;
+    case EV_BUTTON_EDGE:
+        fsm_goto(STATE_DEBOUNCE_START);
+        break;
+    case EV_DEBOUNCE_DONE:
+        fsm_goto(STATE_DEBOUNCE_CHECK);
+        break;
+    case EV_UI_TICK:
+        fsm_goto(STATE_RTC_READ);
+        break;
+    case EV_OLED_PAGE:
+        fsm_goto(STATE_OLED_PAGE);
+        break;
     case EV_NONE:
     default:
         break;
@@ -262,5 +371,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
     if (htim->Instance == TIM11) {
         blink_flag = 1U; // La FSM lo convierte en EV_BLINK_TICK
+    } else if (htim->Instance == TIM10) {
+        debounce_flag = 1U;
+    }
+}
+
+// Flanco de bajada del pulsador: solo deja la bandera
+void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin)
+{
+    if (gpio_pin == BUTTON_PIN) {
+        button_flag = 1U;
     }
 }

@@ -34,13 +34,26 @@ bool i2c_bus_read(uint8_t address, uint8_t reg, uint8_t *data, uint16_t length)
 
 bool i2c_bus_write(uint8_t address, uint8_t reg, const uint8_t *data, uint16_t length)
 {
+    // Una página de la OLED (128 bytes) tarda unos 12 ms: el timeout crece con la longitud
+    uint32_t timeout = I2C_BUS_TIMEOUT_MS + ((uint32_t)length / I2C_BUS_BYTES_PER_MS);
+
     // La HAL no declara const el buffer, pero al transmitir solo lo lee
     if (HAL_I2C_Mem_Write(&hi2c1, (uint16_t)(address << 1), reg, I2C_MEMADD_SIZE_8BIT,
-                          (uint8_t *)data, length, I2C_BUS_TIMEOUT_MS) == HAL_OK) {
+                          (uint8_t *)data, length, timeout) == HAL_OK) {
         return true;
     }
     i2c1_reset();
     return false;
+}
+
+bool i2c_bus_probe(uint8_t address)
+{
+    HAL_StatusTypeDef status = HAL_I2C_IsDeviceReady(&hi2c1, (uint16_t)(address << 1),
+                                                     1U, I2C_PROBE_TIMEOUT_MS);
+    if (status == HAL_BUSY) {
+        i2c1_reset();
+    }
+    return status == HAL_OK;
 }
 
 int i2c_bus_scan(uint8_t *found, uint8_t max_found)

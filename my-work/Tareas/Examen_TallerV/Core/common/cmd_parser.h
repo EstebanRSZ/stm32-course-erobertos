@@ -16,6 +16,7 @@ typedef enum {
     CMD_RTC, // Fecha y hora del DS1307
     CMD_I2C, // Búsqueda de dispositivos en el bus I2C1
     CMD_RGB, // LED RGB y efecto de respiración
+    CMD_JOY, // Consulta y calibración del joystick
     CMD_UNKNOWN // El comando no está en la tabla
 } cmd_id_t;
 

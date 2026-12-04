@@ -6,8 +6,10 @@
 #include "commands.h"
 #include "adc_acq.h"
 #include "adc_dump.h"
+#include "cmd_joy.h"
 #include "cmd_rgb.h"
 #include "cmd_rtc.h"
+#include "display_ui.h"
 #include "mco.h"
 #include "system.h" // Reloj de los timers
 
@@ -18,6 +20,7 @@ static void cmd_mco_div(const char *arg, char *reply, size_t size);
 static void mco_report(const char *prefix, char *reply, size_t size);
 static bool cmd_adc(const cmd_t *cmd, char *reply, size_t size);
 static void cmd_adc_fs(const char *arg, char *reply, size_t size);
+static void cmd_adc_mode(const char *arg, char *reply, size_t size);
 static void cmd_adc_capture(char *reply, size_t size);
 static bool cmd_adc_read(char *reply, size_t size);
 static void cmd_adc_status(char *reply, size_t size);
@@ -44,6 +47,9 @@ bool commands_execute(const cmd_t *cmd, char *reply, size_t size)
                        "  adc capture              capture 512 samples of PA4 and PA1\r\n"
                        "  adc read                 print captured data (CSV)\r\n"
                        "  adc status               acquisition state\r\n"
+                       "  adc mode <joystick|capture> ADC use between captures\r\n"
+                       "  joy status               joystick readings\r\n"
+                       "  joy cal                  take current position as center\r\n"
                        "  rtc settime <hh:mm:ss>   set time (24 h)\r\n"
                        "  rtc gettime              read time\r\n"
                        "  rtc setdate <yyyy-mm-dd> set date (2000..2099)\r\n"
@@ -73,6 +79,9 @@ bool commands_execute(const cmd_t *cmd, char *reply, size_t size)
         break;
     case CMD_RGB:
         cmd_rgb(cmd, reply, size);
+        break;
+    case CMD_JOY:
+        cmd_joy(cmd, reply, size);
         break;
     case CMD_UNKNOWN: // Comparte la respuesta con default
     default:
@@ -153,7 +162,7 @@ static void mco_report(const char *prefix, char *reply, size_t size)
                    mco_lse_ready() ? "ready" : "not ready");
 }
 
-// "adc fs <hz>", "adc capture", "adc read" y "adc status"
+// "adc fs <hz>", "adc capture", "adc read", "adc status" y "adc mode <x>"
 static bool cmd_adc(const cmd_t *cmd, char *reply, size_t size)
 {
     bool show_prompt = true;
@@ -166,8 +175,11 @@ static bool cmd_adc(const cmd_t *cmd, char *reply, size_t size)
         show_prompt = cmd_adc_read(reply, size);
     } else if ((cmd->argc == 1U) && (strcmp(cmd->argv[0], "status") == 0)) {
         cmd_adc_status(reply, size);
+    } else if ((cmd->argc == 2U) && (strcmp(cmd->argv[0], "mode") == 0)) {
+        cmd_adc_mode(cmd->argv[1], reply, size);
     } else {
-        (void)snprintf(reply, size, "usage: adc fs <hz> | adc capture | adc read | adc status");
+        (void)snprintf(reply, size,
+                       "usage: adc fs <hz> | adc capture | adc read | adc status | adc mode <x>");
     }
     return show_prompt;
 }
@@ -199,6 +211,7 @@ static void cmd_adc_capture(char *reply, size_t size)
     } else if (!adc_acq_start()) {
         (void)snprintf(reply, size, "error: ADC did not start");
     } else {
+        display_ui_show_page(PAGE_CAPTURE); // Con el joystick retirado no hay pulsador
         (void)snprintf(reply, size, "ok: capture started");
     }
 }
@@ -222,7 +235,27 @@ static void cmd_adc_status(char *reply, size_t size)
     static const char *const names[] = { "IDLE", "CAPTURING", "READY", "ERROR" };
     uint32_t chz = adc_acq_get_fs_chz();
 
-    (void)snprintf(reply, size, "adc: %s, fs = %lu.%02lu Hz, %u samples per channel (PA4, PA1)",
+    (void)snprintf(reply, size, "adc: %s, mode %s, fs = %lu.%02lu Hz, %u samples per channel (PA4, PA1)",
                    names[adc_acq_state()],
+                   (adc_acq_mode() == ADC_MODE_JOYSTICK) ? "joystick" : "capture",
                    (unsigned long)(chz / 100U), (unsigned long)(chz % 100U), ADC_SAMPLES);
+}
+
+static void cmd_adc_mode(const char *arg, char *reply, size_t size)
+{
+    adc_mode_t mode;
+
+    if (strcmp(arg, "joystick") == 0) {
+        mode = ADC_MODE_JOYSTICK;
+    } else if (strcmp(arg, "capture") == 0) {
+        mode = ADC_MODE_CAPTURE;
+    } else {
+        (void)snprintf(reply, size, "error: mode must be joystick or capture");
+        return;
+    }
+    if (!adc_acq_set_mode(mode)) {
+        (void)snprintf(reply, size, "error: capture in progress or ADC did not start");
+        return;
+    }
+    (void)snprintf(reply, size, "ok: adc mode = %s", arg);
 }

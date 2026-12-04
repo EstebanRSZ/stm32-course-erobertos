@@ -9,10 +9,13 @@
  *   DMA2_Stream0       -> HAL_DMA_IRQHandler  -> HAL_ADC_ConvCpltCallback (adc_acq.c)
  *   ADC                -> HAL_ADC_IRQHandler  -> HAL_ADC_ErrorCallback (overrun)
  *   DMA1_Stream2       -> HAL_DMA_IRQHandler  -> TIM3_UP (tabla de respiración RGB)
+ *   EXTI0              -> HAL_GPIO_EXTI_IRQHandler -> HAL_GPIO_EXTI_Callback (app.c)
+ *   TIM1_UP_TIM10      -> HAL_TIM_IRQHandler  -> HAL_TIM_PeriodElapsedCallback (app.c)
  * Los nombres deben coincidir con la tabla de vectores de startup_stm32f411xx.S
  */
 #include "stm32f4xx_hal.h"
 #include "adc_acq.h" // hadc1 y hdma_adc1
+#include "button.h" // htim10 y BUTTON_PIN
 #include "heartbeat.h" // htim11
 #include "rgb_led.h" // hdma_tim3_up
 #include "uart_link.h" // huart2 y sus handles de DMA
@@ -57,4 +60,16 @@ void ADC_IRQHandler(void)
 void DMA1_Stream2_IRQHandler(void)
 {
     HAL_DMA_IRQHandler(&hdma_tim3_up); // Limpia las banderas HT/TC; la tabla se repite sola
+}
+
+// SW del joystick (PA0)
+void EXTI0_IRQHandler(void)
+{
+    HAL_GPIO_EXTI_IRQHandler(BUTTON_PIN); // Borra EXTI->PR y llama al callback
+}
+
+// Vector compartido con el update de TIM1
+void TIM1_UP_TIM10_IRQHandler(void)
+{
+    HAL_TIM_IRQHandler(&htim10); // Fin de la ventana de debounce
 }

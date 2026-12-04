@@ -50,6 +50,12 @@ target_sources(${PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/Core/common/cmd_rtc.c
   ${CMAKE_SOURCE_DIR}/Core/common/rgb_led.c
   ${CMAKE_SOURCE_DIR}/Core/common/cmd_rgb.c
+  ${CMAKE_SOURCE_DIR}/Core/common/ssd1306.c
+  ${CMAKE_SOURCE_DIR}/Core/common/font12.c
+  ${CMAKE_SOURCE_DIR}/Core/common/display_ui.c
+  ${CMAKE_SOURCE_DIR}/Core/common/joystick.c
+  ${CMAKE_SOURCE_DIR}/Core/common/cmd_joy.c
+  ${CMAKE_SOURCE_DIR}/Core/common/button.c
   ${CMAKE_SOURCE_DIR}/Core/app/app.c
 
   # Drivers HAL: una línea por archivo
