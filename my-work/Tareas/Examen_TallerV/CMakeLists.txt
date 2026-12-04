@@ -45,6 +45,11 @@ target_sources(${PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/Core/common/mco.c
   ${CMAKE_SOURCE_DIR}/Core/common/adc_acq.c
   ${CMAKE_SOURCE_DIR}/Core/common/adc_dump.c
+  ${CMAKE_SOURCE_DIR}/Core/common/i2c_bus.c
+  ${CMAKE_SOURCE_DIR}/Core/common/ds1307.c
+  ${CMAKE_SOURCE_DIR}/Core/common/cmd_rtc.c
+  ${CMAKE_SOURCE_DIR}/Core/common/rgb_led.c
+  ${CMAKE_SOURCE_DIR}/Core/common/cmd_rgb.c
   ${CMAKE_SOURCE_DIR}/Core/app/app.c
 
   # Drivers HAL: una línea por archivo
@@ -62,6 +67,8 @@ target_sources(${PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_adc_ex.c
   ${CMAKE_SOURCE_DIR}/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_usart.c
   ${CMAKE_SOURCE_DIR}/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c
+  ${CMAKE_SOURCE_DIR}/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c.c
+  ${CMAKE_SOURCE_DIR}/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_i2c_ex.c
 
 )
 
@@ -102,4 +109,5 @@ target_link_directories(${PROJECT_NAME} PRIVATE
 # Add additional linker libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE
   # Add additional linker libraries here
+  m # sinf(): -lm debe ir después de los objetos (los flags de la extensión lo ponen antes)
 )

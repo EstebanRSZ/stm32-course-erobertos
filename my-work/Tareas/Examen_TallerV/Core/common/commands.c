@@ -6,6 +6,8 @@
 #include "commands.h"
 #include "adc_acq.h"
 #include "adc_dump.h"
+#include "cmd_rgb.h"
+#include "cmd_rtc.h"
 #include "mco.h"
 #include "system.h" // Reloj de los timers
 
@@ -41,7 +43,18 @@ bool commands_execute(const cmd_t *cmd, char *reply, size_t size)
                        "  adc fs <6000..100000>    sampling frequency in Hz\r\n"
                        "  adc capture              capture 512 samples of PA4 and PA1\r\n"
                        "  adc read                 print captured data (CSV)\r\n"
-                       "  adc status               acquisition state");
+                       "  adc status               acquisition state\r\n"
+                       "  rtc settime <hh:mm:ss>   set time (24 h)\r\n"
+                       "  rtc gettime              read time\r\n"
+                       "  rtc setdate <yyyy-mm-dd> set date (2000..2099)\r\n"
+                       "  rtc getdate              read date\r\n"
+                       "  rtc status               DS1307 registers state\r\n"
+                       "  i2c scan                 list I2C1 addresses\r\n"
+                       "  rgb color <r> <g> <b>    intensities 0..100\r\n"
+                       "  rgb period <500..8000>   breathing period in ms\r\n"
+                       "  rgb mode <breath|static> output mode\r\n"
+                       "  rgb on | rgb off         enable or disable LED\r\n"
+                       "  rgb status               current RGB setting");
         break;
     case CMD_CLOCK:
         cmd_clock(reply, size);
@@ -51,6 +64,15 @@ bool commands_execute(const cmd_t *cmd, char *reply, size_t size)
         break;
     case CMD_ADC:
         show_prompt = cmd_adc(cmd, reply, size);
+        break;
+    case CMD_RTC:
+        cmd_rtc(cmd, reply, size);
+        break;
+    case CMD_I2C:
+        cmd_i2c(cmd, reply, size);
+        break;
+    case CMD_RGB:
+        cmd_rgb(cmd, reply, size);
         break;
     case CMD_UNKNOWN: // Comparte la respuesta con default
     default:

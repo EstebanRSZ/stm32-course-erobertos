@@ -3,8 +3,8 @@
  * @file           : app.c
  * @author         : Esteban Roberto Saiz, erobertos@unal.edu.co
  * @brief          : Examen Taller V. Aplicación organizada como Máquina de
- *                   Estados Finitos (FSM). Etapas 1 y 2: reloj, UART,
- *                   blinky, MCO1 y captura ADC.
+ *                   Estados Finitos (FSM). Etapas 1 a 4: reloj, UART,
+ *                   blinky, MCO1, captura ADC, RTC DS1307 y LED RGB.
  ******************************************************************************
  *
  *** Mapeo de Pines:
@@ -16,6 +16,10 @@
  * - PC14 / PC15 (cristal X2 de la Nucleo)
  ** ADC1 (joystick, o generador con el joystick retirado):
  * - PA4 -> IN4 (rank 1)      - PA1 -> IN1 (rank 2)
+ ** I2C1 - AF4, open-drain (RTC DS1307, dirección 0x68):
+ * - SCL -> PB8     - SDA -> PB9
+ ** LED RGB cátodo común, TIM3 - AF2, 330 ohm por color:
+ * - R -> PC6 (CH1)   - G -> PC8 (CH3)   - B -> PC9 (CH4)
  ** BLINKY TIM11 -> PH1 (cambia cada 250 ms)
  *
  * ===================== FUNCIONAMIENTO ===================== *
@@ -24,6 +28,10 @@
  * - TIM11: PSC 10000-1, ARR 2500-1 -> UpdateEvent cada 250 ms.
  * - USART2: RX por DMA1 Stream5 (ping-pong + IDLE), TX por DMA1 Stream6.
  * - TIM2 TRGO (update) dispara ADC1 por hardware; DMA2 Stream0 guarda 1024 datos.
+ * - TIM3: PSC 100-1, ARR 1000-1 -> PWM de 1 kHz. Cada update pide una ráfaga a
+ *   DMA1 Stream2 (canal 5) que escribe CCR1..CCR4: la respiración no usa CPU.
+ * - I2C1 a 100 kHz en polling con timeout (el examen no exige IT ni DMA).
+ *   Los comandos rtc/i2c/rgb se ejecutan dentro de STATE_UART_RX.
  *
  * ===================== FSM ===================== *
  *
@@ -55,7 +63,9 @@
 #include "adc_acq.h"
 #include "adc_dump.h"
 #include "heartbeat.h"
+#include "i2c_bus.h"
 #include "mco.h"
+#include "rgb_led.h"
 #include "uart_link.h"
 
 // Estados de la FSM (el QUÉ)
@@ -97,6 +107,8 @@ void app_init(void)
     mco_init();
     uart_link_init();
     adc_acq_init();
+    i2c_bus_init(); // El RTC no se escribe al arrancar: conserva su hora
+    rgb_led_init();
     uart_link_send_text("\r\nExamen Taller V. Type help.\r\n> ");
     heartbeat_init(); // Último: el blinky arranca con todo el hardware listo
 }

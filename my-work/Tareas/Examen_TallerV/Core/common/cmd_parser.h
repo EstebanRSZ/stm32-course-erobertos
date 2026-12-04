@@ -13,6 +13,9 @@ typedef enum {
     CMD_CLOCK, // Reporta las frecuencias del árbol de reloj
     CMD_MCO, // Controla la salida MCO1
     CMD_ADC, // Captura y lectura de las señales
+    CMD_RTC, // Fecha y hora del DS1307
+    CMD_I2C, // Búsqueda de dispositivos en el bus I2C1
+    CMD_RGB, // LED RGB y efecto de respiración
     CMD_UNKNOWN // El comando no está en la tabla
 } cmd_id_t;
 

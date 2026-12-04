@@ -13,6 +13,9 @@ static const cmd_entry_t cmd_table[] = {
     { "clock", CMD_CLOCK },
     { "mco",   CMD_MCO   },
     { "adc",   CMD_ADC   },
+    { "rtc",   CMD_RTC   },
+    { "i2c",   CMD_I2C   },
+    { "rgb",   CMD_RGB   },
 };
 
 #define CMD_TABLE_LEN  (sizeof cmd_table / sizeof cmd_table[0]) // Número de filas de la tabla

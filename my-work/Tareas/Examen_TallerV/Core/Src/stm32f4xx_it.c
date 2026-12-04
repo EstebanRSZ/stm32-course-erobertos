@@ -8,11 +8,13 @@
  *   DMA1_Stream6       -> HAL_DMA_IRQHandler  -> USART2 TX
  *   DMA2_Stream0       -> HAL_DMA_IRQHandler  -> HAL_ADC_ConvCpltCallback (adc_acq.c)
  *   ADC                -> HAL_ADC_IRQHandler  -> HAL_ADC_ErrorCallback (overrun)
+ *   DMA1_Stream2       -> HAL_DMA_IRQHandler  -> TIM3_UP (tabla de respiración RGB)
  * Los nombres deben coincidir con la tabla de vectores de startup_stm32f411xx.S
  */
 #include "stm32f4xx_hal.h"
 #include "adc_acq.h" // hadc1 y hdma_adc1
 #include "heartbeat.h" // htim11
+#include "rgb_led.h" // hdma_tim3_up
 #include "uart_link.h" // huart2 y sus handles de DMA
 
 void SysTick_Handler(void)
@@ -49,4 +51,10 @@ void DMA2_Stream0_IRQHandler(void)
 void ADC_IRQHandler(void)
 {
     HAL_ADC_IRQHandler(&hadc1);
+}
+
+// TIM3_UP: sin este vector la primera interrupción del DMA caería en el Default_Handler
+void DMA1_Stream2_IRQHandler(void)
+{
+    HAL_DMA_IRQHandler(&hdma_tim3_up); // Limpia las banderas HT/TC; la tabla se repite sola
 }
