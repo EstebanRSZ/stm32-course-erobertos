@@ -5,8 +5,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// Calibración en cuentas del ADC. Centros: medidos el 2026-12-03 (PA4 ~2159, PA1 ~2064 con
-// los cables sin cruzar); verificar con "joy status" y ajustar. Después del cruce X = PA4.
+// Orientación del montaje: tengo VRX -> PA4, VRY -> PA1 luego los ejes quedan intercambiados. 
+// 1: horizontal = PA1 y vertical = PA4; 0: horizontal = PA4 y vertical = PA1.
+#define JOY_SWAP_AXES    1
+
+// Calibración en cuentas del ADC, por eje de pantalla (X horizontal, Y vertical).
 #define JOY_X_MIN        0U
 #define JOY_X_CENTER  2064U
 #define JOY_X_MAX     4095U
@@ -18,8 +21,8 @@
 #define JOY_DEADZONE      60 // 6 % alrededor del centro; solo afecta al dibujo
 
 typedef struct {
-    uint16_t raw_x; // PA4, lectura de 12 bits sin tratar
-    uint16_t raw_y; // PA1, lectura de 12 bits sin tratar
+    uint16_t raw_x; // Eje horizontal, lectura de 12 bits sin tratar
+    uint16_t raw_y; // Eje vertical, lectura de 12 bits sin tratar
     int16_t x; // -1000 (izquierda) .. +1000 (derecha), con zona muerta
     int16_t y; // -1000 (abajo) .. +1000 (arriba), con zona muerta
     bool live; // false: pausado, se conserva la última lectura válida

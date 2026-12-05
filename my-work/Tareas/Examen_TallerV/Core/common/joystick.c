@@ -9,21 +9,22 @@ static joystick_t joy = {0};
 static uint16_t center_x = JOY_X_CENTER;
 static uint16_t center_y = JOY_Y_CENTER;
 
+static bool read_axes(uint16_t *horizontal, uint16_t *vertical);
 static bool near_middle(uint16_t raw);
 
 void joystick_update(void)
 {
-    uint16_t pa4;
-    uint16_t pa1;
+    uint16_t horizontal;
+    uint16_t vertical;
 
-    joy.live = adc_acq_joystick_read(&pa4, &pa1);
+    joy.live = read_axes(&horizontal, &vertical);
     if (!joy.live) {
         return; // Se conserva la última posición
     }
-    joy.raw_x = pa4;
-    joy.raw_y = pa1;
-    joy.x = joystick_normalize(pa4, JOY_X_MIN, center_x, JOY_X_MAX);
-    joy.y = joystick_normalize(pa1, JOY_Y_MIN, center_y, JOY_Y_MAX);
+    joy.raw_x = horizontal;
+    joy.raw_y = vertical;
+    joy.x = joystick_normalize(horizontal, JOY_X_MIN, center_x, JOY_X_MAX);
+    joy.y = joystick_normalize(vertical, JOY_Y_MIN, center_y, JOY_Y_MAX);
     joy.valid = true;
 }
 
@@ -34,14 +35,14 @@ const joystick_t *joystick_state(void)
 
 bool joystick_calibrate_center(void)
 {
-    uint16_t pa4;
-    uint16_t pa1;
+    uint16_t horizontal;
+    uint16_t vertical;
 
-    if (!adc_acq_joystick_read(&pa4, &pa1) || !near_middle(pa4) || !near_middle(pa1)) {
+    if (!read_axes(&horizontal, &vertical) || !near_middle(horizontal) || !near_middle(vertical)) {
         return false;
     }
-    center_x = pa4;
-    center_y = pa1;
+    center_x = horizontal;
+    center_y = vertical;
     return true;
 }
 
@@ -74,6 +75,25 @@ int16_t joystick_normalize(uint16_t raw, uint16_t min, uint16_t center, uint16_t
     // Se reescala para que la salida salga de la zona muerta sin saltos
     magnitude = ((magnitude - JOY_DEADZONE) * JOY_FULL_SCALE) / (JOY_FULL_SCALE - JOY_DEADZONE);
     return (int16_t)((delta >= 0) ? magnitude : -magnitude);
+}
+
+// Único lugar donde los pines se asignan a los ejes; el ADC y la captura no cambian
+static bool read_axes(uint16_t *horizontal, uint16_t *vertical)
+{
+    uint16_t pa4;
+    uint16_t pa1;
+
+    if (!adc_acq_joystick_read(&pa4, &pa1)) {
+        return false;
+    }
+#if JOY_SWAP_AXES
+    *horizontal = pa1;
+    *vertical = pa4;
+#else
+    *horizontal = pa4;
+    *vertical = pa1;
+#endif
+    return true;
 }
 
 static bool near_middle(uint16_t raw)

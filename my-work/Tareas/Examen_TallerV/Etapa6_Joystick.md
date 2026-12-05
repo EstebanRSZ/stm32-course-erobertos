@@ -8,9 +8,11 @@ Fecha: 2026-12-04. Estado: compila en Debug y Release sin warnings; la lógica s
 |---|---|
 | +5V | **3.3 V** |
 | GND | GND |
-| VRY | PA4 (eje horizontal) y 100 nF a GND |
-| VRX | PA1 (eje vertical) y 100 nF a GND |
+| VRX | PA4 (eje vertical en pantalla) y 100 nF a GND |
+| VRY | PA1 (eje horizontal en pantalla) y 100 nF a GND |
 | SW | PA0 (pull-up interno, sin componentes) |
+
+Por la orientación del montaje, el eje horizontal del joystick es el pin VRY. El cableado es recto y el intercambio se hace en `joystick.c` (`read_axes`), controlado por `JOY_SWAP_AXES` en `joystick.h`. La captura no cambia: señal 1 = PA4, señal 2 = PA1.
 
 ## 2. Archivos
 
