@@ -21,7 +21,7 @@ TIM3 update (1 kHz) -> petición DMA -> DMA1 Stream2 Ch5 -> TIM3->DMAR -> CCR1, 
 | Un CCR por update | Ráfaga (DMA burst) de 4 CCR por update: `DCR` = base CCR1, 4 transferencias |
 | Destino `&TIM3->CCR1` | Destino `&TIM3->DMAR` |
 | `uint32_t`, WORD | `uint16_t`, HALFWORD (CCR de 16 bits; la mitad de RAM) |
-| Tabla senoidal 0..pi | Misma onda (500 puntos) escalada por la intensidad de cada color |
+| Tabla senoidal 0..pi | `sin^4` de 0..pi (500 puntos), escalada por la intensidad de cada color (sección 4.1) |
 | Arranque manual (paso 5) | Igual: `HAL_DMA_Start_IT` + `__HAL_TIM_ENABLE_DMA(TIM_DMA_UPDATE)` |
 | Handle global, `__HAL_LINKDMA`, `DMA1_Stream2_IRQHandler` | Igual |
 | Falta `-lm` (error 2) | `m` en `target_link_libraries` |
@@ -40,6 +40,15 @@ CCR(i)   = CCR_pico * factor(i) / 1000
 ```
 
 El periodo se cambia con la **longitud de la tabla**; la frecuencia del PWM no se toca.
+
+### 4.1 Forma de la respiración (cambio del 2026-12-05)
+
+En la tarjeta el LED parecía estar mucho más tiempo encendido que apagado. Con `duty = sin(pi t)` la curva llega a 0 con pendiente máxima (rebota) y el ojo percibe el brillo de forma no lineal (aproximadamente `duty^(1/2.2)`). Ahora `duty = sin^4(pi t)`: sin^2 suaviza ambos extremos y el segundo cuadrado compensa la percepción.
+
+| Fracción del periodo (brillo percibido, estimado) | `sin` | `sin^4` |
+|---|---|---|
+| Por debajo del 10 % | 0,4 % | 18 % |
+| Por encima del 90 % | 42 % | 21 % |
 
 ## 5. Comandos
 

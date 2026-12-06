@@ -8,7 +8,7 @@
 #define PWM_HZ           (PWM_TICK_HZ / PWM_STEPS)
 #define BURST_REGS       4U // CCR1, CCR2, CCR3 y CCR4 por cada update
 #define BREATH_MAX_STEPS ((RGB_PERIOD_MAX_MS * PWM_HZ) / 1000U) // 8000 updates
-#define WAVE_SIZE        500U // Puntos de la media senoidal de referencia
+#define WAVE_SIZE        500U // Puntos de la curva de referencia (de 0 a pi)
 #define PI_F             3.14159265f
 
 DMA_HandleTypeDef hdma_tim3_up; // Global: htim3 guarda un puntero a él (guía, paso 3)
@@ -126,12 +126,19 @@ void HAL_TIM_PWM_MspInit(TIM_HandleTypeDef *htim)
 
 // ---- Funciones privadas ------------------------------------------------
 
-// Un barrido de 0 a pi ya es una respiración completa: sube y baja (guía, paso 2)
+/*
+ * Un barrido de 0 a pi ya es una respiración completa: sube y baja (guía, paso 2).
+ * Se usa sin^4 en lugar de sin: la senoidal sola llega a 0 con pendiente máxima y
+ * el ojo (respuesta no lineal) casi no percibe el apagado. sin^2 suaviza ambos
+ * extremos y el segundo cuadrado compensa la percepción (gamma de aproximadamente 2).
+ */
 static void wave_build(void)
 {
     for (uint32_t i = 0U; i < WAVE_SIZE; i++) {
         float angle = ((float)i / (float)(WAVE_SIZE - 1U)) * PI_F;
-        wave[i] = (uint16_t)((sinf(angle) * (float)PWM_STEPS) + 0.5f);
+        float s = sinf(angle);
+        float squared = s * s;
+        wave[i] = (uint16_t)((squared * squared * (float)PWM_STEPS) + 0.5f);
     }
 }
 
