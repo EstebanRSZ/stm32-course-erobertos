@@ -73,10 +73,18 @@ Encabezado: hora `HH:MM:SS` (`--:--:--` si el RTC no responde o no es válido), 
 |---|---|
 | JOYSTICK | X1, Y1, barras Lvl X y Lvl Y, recuadro con punto (Etapa 6) |
 | DATE | Day, Month, Year leídos del RTC; `RTC not valid` si no hay dato |
-| CAPTURE | Fs configurada, N = 512, CH 4,1, Status IDLE/CAPTURING/READY/ERROR |
+| CAPTURE (sin datos) | Fs configurada, CH 4,1, Status IDLE/CAPTURING/ERROR |
+| CAPTURE (con datos) | Fs de los datos en el encabezado; por canal: frecuencia, Vpp y gráfica (sección 6.1) |
 | RGB | Intensidades **configuradas** (no el duty instantáneo), barras, periodo y modo |
 
-La gráfica de la señal capturada (opcional) no está implementada.
+### 6.1 Gráfica y frecuencia (2026-12-05)
+
+- `adc_analysis.c` corre en `STATE_CAPTURE_ANALYZE`, después de separar las señales.
+- Frecuencia: cruces ascendentes del nivel medio, con histéresis de Vpp/8 e interpolación entre muestras: `f = Fs * (cruces - 1) / distancia`. Con menos de 100 mVpp o menos de 2 cruces muestra `-- Hz`.
+- Gráfica: 3 periodos desde un cruce ascendente, escala fija 0..3,3 V, línea punteada en 1,65 V. Cada canal se sincroniza por separado: la gráfica no muestra el desfase entre PA4 y PA1.
+- Fuente `font8.c`, copiada sin cambios del mismo paquete que `font12.c`.
+- La pantalla CAPTURE aparece con `adc mode capture`, `adc capture` y `adc read`; `adc mode joystick` vuelve a JOYSTICK.
+- En el PC (señales simuladas de 800 a 3000 Hz, Fs 6 a 100 kHz, con ruido) el error máximo fue 0,06 %, sin contar 3000 Hz a Fs 6000 Hz: es exactamente Nyquist y no se puede medir.
 
 ## 7. Fallos
 

@@ -224,6 +224,7 @@ static bool cmd_adc_read(char *reply, size_t size)
                                                             : "error: no data (run adc capture)");
         return true;
     }
+    display_ui_show_page(PAGE_CAPTURE); // La gráfica acompaña al CSV
     uint32_t chz = adc_acq_data_fs_chz();
     (void)snprintf(reply, size, "# Fs=%lu.%02lu Hz\r\n# Samples=%u\r\nIndex,PA4,PA1",
                    (unsigned long)(chz / 100U), (unsigned long)(chz % 100U), ADC_SAMPLES);
@@ -257,5 +258,6 @@ static void cmd_adc_mode(const char *arg, char *reply, size_t size)
         (void)snprintf(reply, size, "error: capture in progress or ADC did not start");
         return;
     }
+    display_ui_show_page((mode == ADC_MODE_CAPTURE) ? PAGE_CAPTURE : PAGE_JOYSTICK);
     (void)snprintf(reply, size, "ok: adc mode = %s", arg);
 }

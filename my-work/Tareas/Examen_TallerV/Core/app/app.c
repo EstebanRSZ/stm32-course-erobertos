@@ -56,7 +56,8 @@
  *   STATE_IDLE           EV_UI_TICK         STATE_RTC_READ         -
  *   STATE_IDLE           EV_OLED_PAGE       STATE_OLED_PAGE        -
  *   STATE_CAPTURE_ERROR  (incondicional)    STATE_IDLE             adc_acq_abort() y aviso
- *   STATE_CAPTURE_PROCESS(incondicional)    STATE_IDLE             adc_acq_process() y aviso
+ *   STATE_CAPTURE_PROCESS(incondicional)    STATE_CAPTURE_ANALYZE  adc_acq_process()
+ *   STATE_CAPTURE_ANALYZE(incondicional)    STATE_IDLE             adc_analysis_run() y aviso
  *   STATE_UART_RX        (incondicional)    STATE_IDLE             uart_link_process_rx()
  *   STATE_UART_ERROR     (incondicional)    STATE_IDLE             uart_link_report_errors()
  *   STATE_DEBOUNCE_START (incondicional)    STATE_IDLE             button_start_debounce()
@@ -79,6 +80,7 @@
 #include "stm32f4xx_hal.h"
 #include "app.h"
 #include "adc_acq.h"
+#include "adc_analysis.h"
 #include "adc_dump.h"
 #include "button.h"
 #include "display_ui.h"
@@ -97,6 +99,7 @@ typedef enum {
     STATE_BLINK, // Conmuta el LED de estado
     STATE_UART_TX, // Entrega al DMA el texto pendiente
     STATE_CAPTURE_PROCESS, // Separa las dos señales capturadas
+    STATE_CAPTURE_ANALYZE, // Mide frecuencia y amplitud para la OLED
     STATE_CAPTURE_ERROR, // Detiene una captura fallida
     STATE_DUMP_CHUNK, // Encola un bloque de filas CSV
     STATE_DEBOUNCE_START, // Abre la ventana de debounce del pulsador
@@ -197,6 +200,14 @@ void app_loop(void)
     case STATE_CAPTURE_PROCESS:
         if (state_entry_flag) {
             adc_acq_process();
+            state_entry_flag = 0U;
+        }
+        fsm_goto(STATE_CAPTURE_ANALYZE);
+        break;
+
+    case STATE_CAPTURE_ANALYZE: // Antes de volver a IDLE: la OLED nunca ve resultados viejos
+        if (state_entry_flag) {
+            adc_analysis_run();
             uart_link_send_text("\r\n[adc] capture ready (type adc read)\r\n> ");
             state_entry_flag = 0U;
         }

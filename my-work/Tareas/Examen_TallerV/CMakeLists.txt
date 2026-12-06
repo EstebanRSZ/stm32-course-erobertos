@@ -45,12 +45,14 @@ target_sources(${PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/Core/common/mco.c
   ${CMAKE_SOURCE_DIR}/Core/common/adc_acq.c
   ${CMAKE_SOURCE_DIR}/Core/common/adc_dump.c
+  ${CMAKE_SOURCE_DIR}/Core/common/adc_analysis.c
   ${CMAKE_SOURCE_DIR}/Core/common/i2c_bus.c
   ${CMAKE_SOURCE_DIR}/Core/common/ds1307.c
   ${CMAKE_SOURCE_DIR}/Core/common/cmd_rtc.c
   ${CMAKE_SOURCE_DIR}/Core/common/rgb_led.c
   ${CMAKE_SOURCE_DIR}/Core/common/cmd_rgb.c
   ${CMAKE_SOURCE_DIR}/Core/common/ssd1306.c
+  ${CMAKE_SOURCE_DIR}/Core/common/font8.c
   ${CMAKE_SOURCE_DIR}/Core/common/font12.c
   ${CMAKE_SOURCE_DIR}/Core/common/display_ui.c
   ${CMAKE_SOURCE_DIR}/Core/common/joystick.c

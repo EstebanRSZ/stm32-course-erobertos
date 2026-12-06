@@ -3,6 +3,7 @@
 #include "stm32f4xx_hal.h" // HAL_GetTick()
 #include "display_ui.h"
 #include "adc_acq.h"
+#include "adc_analysis.h"
 #include "ds1307.h"
 #include "joystick.h"
 #include "rgb_led.h"
@@ -22,6 +23,16 @@
 #define LVL_BAR_WIDTH    32
 #define RGB_BAR_X        50
 #define RGB_BAR_WIDTH    76
+// Pantalla CAPTURE con datos: dos franjas de 24 filas, texto a la izquierda y gráfica a la derecha
+#define SIGNAL_ROW_Y     16
+#define SIGNAL_ROW_H     24
+#define TEXT_LINE_H       8 // Altura de Font8
+#define PLOT_X           46
+#define PLOT_WIDTH       (SSD1306_WIDTH - PLOT_X)
+#define PLOT_HEIGHT      22
+#define PLOT_DASH         4 // Separación de los puntos de la línea de 1,65 V
+#define ADC_MAX_COUNT  4095U
+#define VREF_MV        3300U
 
 static display_page_t page = PAGE_JOYSTICK;
 static rtc_time_t rtc_time;
@@ -37,6 +48,9 @@ static void draw_header(void);
 static void draw_joystick(void);
 static void draw_date(void);
 static void draw_capture(void);
+static void draw_signal(uint8_t signal, int y);
+static void draw_plot(uint8_t signal, int y);
+static int plot_y(int top, uint16_t value);
 static void draw_rgb(void);
 static void draw_bar(int x, int y, int width, uint32_t value, uint32_t max);
 
@@ -130,10 +144,17 @@ static void draw_header(void)
         (void)snprintf(text, sizeof text, "--:--:--");
     }
     ssd1306_text(0, HEADER_TEXT_Y, text, &Font12);
-    while (titles[page][length] != '\0') {
+    const char *title = titles[page];
+    if ((page == PAGE_CAPTURE) && (adc_acq_state() == ADC_ACQ_READY)) {
+        uint32_t fs_hz = adc_acq_data_fs_chz() / 100U; // Fs de los datos graficados
+        (void)snprintf(text, sizeof text, "Fs %lu.%luk", (unsigned long)(fs_hz / 1000U),
+                       (unsigned long)((fs_hz % 1000U) / 100U));
+        title = text;
+    }
+    while (title[length] != '\0') {
         length++;
     }
-    ssd1306_text(SSD1306_WIDTH - (length * (int)Font12.Width), HEADER_TEXT_Y, titles[page], &Font12);
+    ssd1306_text(SSD1306_WIDTH - (length * (int)Font12.Width), HEADER_TEXT_Y, title, &Font12);
     ssd1306_hline(0, HEADER_LINE_Y, SSD1306_WIDTH);
 }
 
@@ -187,18 +208,73 @@ static void draw_date(void)
     ssd1306_text(8, 42, year, &Font12);
 }
 
+// Con datos: frecuencia, Vpp y forma de onda de cada señal. Sin datos: configuración y estado
 static void draw_capture(void)
 {
     static const char *const names[] = { "IDLE", "CAPTURING", "READY", "ERROR" };
     char text[TEXT_BUF_SIZE];
 
+    if (adc_acq_state() == ADC_ACQ_READY) {
+        draw_signal(ADC_SIGNAL_PA4, SIGNAL_ROW_Y);
+        draw_signal(ADC_SIGNAL_PA1, SIGNAL_ROW_Y + SIGNAL_ROW_H);
+        return;
+    }
     (void)snprintf(text, sizeof text, "Fs: %lu Hz", (unsigned long)(adc_acq_get_fs_chz() / 100U));
-    ssd1306_text(0, 18, text, &Font12);
-    (void)snprintf(text, sizeof text, "N: %u", ADC_SAMPLES);
-    ssd1306_text(0, 29, text, &Font12);
-    ssd1306_text(0, 40, "CH: 4,1", &Font12); // ADC1_IN4 (PA4) y ADC1_IN1 (PA1)
+    ssd1306_text(0, 20, text, &Font12);
+    ssd1306_text(0, 34, "CH: 4,1", &Font12); // ADC1_IN4 (PA4) y ADC1_IN1 (PA1)
     (void)snprintf(text, sizeof text, "Status: %s", names[adc_acq_state()]);
-    ssd1306_text(0, 51, text, &Font12);
+    ssd1306_text(0, 48, text, &Font12);
+}
+
+// Una franja: nombre del pin, frecuencia, voltaje pico a pico y gráfica
+static void draw_signal(uint8_t signal, int y)
+{
+    const adc_signal_t *info = adc_analysis_result(signal);
+    char text[TEXT_BUF_SIZE];
+    uint32_t vpp_mv = (((uint32_t)info->max - info->min) * VREF_MV) / ADC_MAX_COUNT;
+
+    ssd1306_text(0, y, (signal == ADC_SIGNAL_PA4) ? "PA4" : "PA1", &Font8);
+    if (info->freq_chz != 0U) {
+        (void)snprintf(text, sizeof text, "%lu Hz",
+                       (unsigned long)((info->freq_chz + 50U) / 100U)); // Redondeo a 1 Hz
+    } else {
+        (void)snprintf(text, sizeof text, "-- Hz");
+    }
+    ssd1306_text(0, y + TEXT_LINE_H, text, &Font8);
+    (void)snprintf(text, sizeof text, "%lu.%02luVpp", (unsigned long)(vpp_mv / 1000U),
+                   (unsigned long)((vpp_mv % 1000U) / 10U));
+    ssd1306_text(0, y + (2 * TEXT_LINE_H), text, &Font8);
+    draw_plot(signal, y + 1);
+}
+
+/*
+ * Escala vertical fija de 0 a 3,3 V: se ven la amplitud y el offset reales.
+ * Cada columna toma la señal interpolada y se une con la anterior por un tramo vertical.
+ */
+static void draw_plot(uint8_t signal, int y)
+{
+    const adc_signal_t *info = adc_analysis_result(signal);
+    int previous = plot_y(y, adc_analysis_value(signal, info->view_start_q8));
+
+    for (int x = 0; x < PLOT_WIDTH; x += PLOT_DASH) {
+        ssd1306_pixel(PLOT_X + x, y + (PLOT_HEIGHT / 2)); // Referencia: 1,65 V
+    }
+    for (int x = 0; x < PLOT_WIDTH; x++) {
+        uint32_t pos = info->view_start_q8
+                       + ((info->view_span_q8 * (uint32_t)x) / (uint32_t)(PLOT_WIDTH - 1));
+        int current = plot_y(y, adc_analysis_value(signal, pos));
+        int upper = (current < previous) ? current : previous;
+        int lower = (current < previous) ? previous : current;
+
+        ssd1306_fill_rect(PLOT_X + x, upper, 1, (lower - upper) + 1);
+        previous = current;
+    }
+}
+
+// 0 cuentas -> fila inferior; 4095 -> fila superior (en pantalla y crece hacia abajo)
+static int plot_y(int top, uint16_t value)
+{
+    return top + (PLOT_HEIGHT - 1) - (int)(((uint32_t)value * (PLOT_HEIGHT - 1)) / ADC_MAX_COUNT);
 }
 
 // Las barras muestran la intensidad configurada, no el duty instantáneo de la respiración

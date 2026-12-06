@@ -4,7 +4,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "fonts.h" // sFONT y Font12 (paquete STM32Cube F4, ver fonts_LICENSE.txt)
+#include "fonts.h" // sFONT, Font12 y Font8 (paquete STM32Cube F4, ver fonts_LICENSE.txt)
 
 #define SSD1306_WIDTH   128
 #define SSD1306_HEIGHT   64
