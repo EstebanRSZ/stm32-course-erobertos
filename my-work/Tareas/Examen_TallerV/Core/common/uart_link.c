@@ -1,12 +1,12 @@
 // Core/common/uart_link.c — recepción ping-pong y transmisión por DMA (base: Etapa 4 de la Tarea_3)
 #include <stdio.h> // snprintf()
 #include <string.h> // strlen() y memcpy()
-#include "uart_link.h"
+#include "uart_link.h" // Handles, tipos y prototipos de este módulo
 #include "system.h" // Error_Handler()
 #include "cmd_parser.h" // cmd_parse() y el tipo cmd_t
 #include "commands.h" // commands_execute()
 
-#define RX_BLOCK_SIZE 128U // Enviar una página a la OLED ocupa el lazo 12 ms (unos 138 bytes)
+#define RX_BLOCK_SIZE 128U // Tamaño de cada bloque. Hay dos: cubren los ~138 bytes que pueden llegar en los 12 ms de una página OLED
 #define TX_BUF_SIZE   2048U // Cabe la respuesta más larga (help) más el eco
 #define REPLY_SIZE    1536U // Respuesta máxima de un comando
 #define DROP_MSG_ROOM   64U // Espacio necesario para avisar de un descarte
@@ -19,7 +19,7 @@ typedef struct {
     volatile bool ready; // true: el bloque le pertenece a la aplicación
 } rx_block_t;
 
-UART_HandleTypeDef huart2;
+UART_HandleTypeDef huart2; // Handle global de USART2
 DMA_HandleTypeDef hdma_usart2_rx; // Global: la HAL conserva un puntero a él
 static volatile uint32_t rx_error_count = 0U; // Cantidad de errores de la UART
 static volatile uint32_t rx_last_error = 0U; // Código del último error
@@ -28,7 +28,7 @@ static volatile uint8_t rx_dma_index = 0U; // El bloque que el DMA está llenand
 static volatile bool rx_paused = false; // Ambos bloques ocupados: no hay recepción
 static volatile uint32_t rx_pause_count = 0U; // Veces que se pausó la recepción
 
-DMA_HandleTypeDef hdma_usart2_tx;
+DMA_HandleTypeDef hdma_usart2_tx; // Handle del DMA de transmisión
 static uint8_t tx_fill[TX_BUF_SIZE]; // la aplicación agrega texto aquí
 static uint16_t tx_fill_len = 0U; // Bytes que esperan en tx_fill
 static uint32_t tx_drop_count = 0U; // Fragmentos descartados por falta de espacio
@@ -55,71 +55,71 @@ static void uart2_start_rx(void); // Inicia la recepción por DMA
 // Configura USART2 y sus DMA, e inicia la primera recepción
 void uart_link_init(void)
 {
-    uart2_init();
-    uart2_start_rx();
+    uart2_init(); // Configura el periférico (y por dentro pines, DMA y NVIC)
+    uart2_start_rx(); // Deja el DMA esperando datos
 }
 
-bool uart_link_rx_ready(void)
+bool uart_link_rx_ready(void) // Consulta de la FSM: ¿hay datos por procesar?
 {
-    return rx_block[rx_read_index].ready;
+    return rx_block[rx_read_index].ready; // true si el bloque que toca leer ya está lleno
 }
 
-bool uart_link_error_pending(void)
+bool uart_link_error_pending(void) // Consulta de la FSM: ¿hay algo que avisar?
 {
-    if ((rx_error_count != reported_errors) || (rx_pause_count != reported_pauses)) {
-        return true;
+    if ((rx_error_count != reported_errors) || (rx_pause_count != reported_pauses)) { // ¿Hubo errores o pausas que aún no se reportaron?
+        return true; // Sí hay algo por reportar
     }
-    return (tx_drop_count != reported_drops) && (uart_link_tx_free() >= DROP_MSG_ROOM);
+    return (tx_drop_count != reported_drops) && (uart_link_tx_free() >= DROP_MSG_ROOM); // Un descarte se avisa solo cuando ya hay espacio para el mensaje
 }
 
-bool uart_link_tx_waiting(void)
+bool uart_link_tx_waiting(void) // Consulta de la FSM: ¿se puede enviar?
 {
-    return (!tx_busy) && (tx_fill_len > 0U);
+    return (!tx_busy) && (tx_fill_len > 0U); // true si el DMA está libre y hay bytes esperando
 }
 
 // Usa el bloque que el DMA ya terminó, lo devuelve y reinicia la recepción si estaba en pausa
 void uart_link_process_rx(void)
 {
-    bool restart_rx;
+    bool restart_rx; // Indica si hay que reanudar la recepción
 
-    if (!rx_block[rx_read_index].ready) {
-        return;
+    if (!rx_block[rx_read_index].ready) { // Seguridad: si no hay bloque listo...
+        return; // ...no se hace nada
     }
-    for (uint16_t i = 0U; i < rx_block[rx_read_index].size; i++) {
-        line_add_byte(rx_block[rx_read_index].data[i]);
+    for (uint16_t i = 0U; i < rx_block[rx_read_index].size; i++) { // Recorre los bytes recibidos
+        line_add_byte(rx_block[rx_read_index].data[i]); // Cada byte se agrega a la línea de comando
     }
 
-    __disable_irq(); // Sección crítica: devolver el bloque sin que un callback intervenga
-    rx_block[rx_read_index].ready = false;
-    restart_rx = rx_paused;
-    rx_paused = false;
-    __enable_irq();
+    __disable_irq(); // Sección crítica (se apagan interrupciones): devolver el bloque sin que un callback intervenga
+    rx_block[rx_read_index].ready = false; // El bloque queda libre para el DMA
+    restart_rx = rx_paused; // Recuerda si la recepción estaba detenida
+    rx_paused = false; // Quita la marca de pausa
+    __enable_irq(); // Vuelve a habilitar las interrupciones
 
-    if (restart_rx) {
+    if (restart_rx) { // Si estaba detenida...
         rx_dma_index = rx_read_index; // La recepción estaba esperando este bloque
-        uart2_start_rx();
+        uart2_start_rx(); // ...se arranca de nuevo el DMA
     }
-    rx_read_index = (uint8_t)(1U - rx_read_index); // Los bloques se usan por turnos
+    rx_read_index = (uint8_t)(1U - rx_read_index); // Alterna 0 <-> 1: los bloques se usan por turnos
 }
 
 // Reporta lo que detectaron las interrupciones
 void uart_link_report_errors(void)
 {
-    char msg[64];
+    char msg[64]; // Texto del aviso
 
-    if (rx_error_count != reported_errors) {
-        reported_errors = rx_error_count;
-        (void)snprintf(msg, sizeof msg, "\r\n[uart error 0x%02lX, reception restarted]\r\n",
-                       (unsigned long)rx_last_error);
-        uart_link_send_text(msg);
+    if (rx_error_count != reported_errors) { // ¿Hay errores nuevos de UART?
+        reported_errors = rx_error_count; // Los marca como ya reportados
+        (void)snprintf(msg, sizeof msg, "\r\n[uart error 0x%02lX, reception restarted]\r\n", // Arma el mensaje con el código de error en hexadecimal
+                       (unsigned long)rx_last_error); // Código del último error
+        uart_link_send_text(msg); // Pone el mensaje en la cola de envío
     }
-    if (rx_pause_count != reported_pauses) {
-        reported_pauses = rx_pause_count;
-        uart_link_send_text("\r\n[reception paused: both blocks busy, data lost]\r\n");
+    if (rx_pause_count != reported_pauses) { // ¿Hubo pausas nuevas de recepción?
+        reported_pauses = rx_pause_count; // Las marca como reportadas
+        uart_link_send_text("\r\n[reception paused: both blocks busy, data lost]\r\n"); // Avisa que se perdieron datos
     }
-    if ((tx_drop_count != reported_drops) && (uart_link_tx_free() >= DROP_MSG_ROOM)) {
-        reported_drops = tx_drop_count;
-        uart_link_send_text("\r\n[tx buffer full: some text was discarded]\r\n");
+    if ((tx_drop_count != reported_drops) && (uart_link_tx_free() >= DROP_MSG_ROOM)) { // ¿Hubo texto descartado y ya cabe el aviso?
+        reported_drops = tx_drop_count; // Lo marca como reportado
+        uart_link_send_text("\r\n[tx buffer full: some text was discarded]\r\n"); // Avisa que se descartó texto
     }
 }
 
@@ -143,7 +143,7 @@ void HAL_UART_MspInit(UART_HandleTypeDef *huart)
     GPIO_InitTypeDef gpio = {0}; // Configuración de los pines
 
     if (huart->Instance != USART2) { // Solo configuramos USART2
-        return;
+        return; // Si es otra UART, sale
     }
 
     // 1. Relojes: USART2, sus pines (GPIOA) y su controlador DMA (DMA1)
@@ -216,7 +216,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
         if (!rx_block[other_index].ready) { // ¿El otro bloque está libre?
             rx_dma_index = other_index; // El otro bloque está libre: usarlo
             uart2_start_rx(); // Recibe en el nuevo bloque
-        } else {
+        } else { // El otro bloque aún no se ha procesado
             rx_paused = true; // Ambos ocupados: la aplicación reinicia después
             rx_pause_count++; // Cuenta la pausa
         }
@@ -249,7 +249,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 static void uart2_init(void)
 {
     huart2.Instance          = USART2; // Selecciona USART2
-    huart2.Init.BaudRate      = 115200U; // Baudios
+    huart2.Init.BaudRate      = 115200U; // Velocidad: 115200 bits por segundo
     huart2.Init.WordLength    = UART_WORDLENGTH_8B; // 8 bits de datos
     huart2.Init.StopBits      = UART_STOPBITS_1; // 1 bit de parada
     huart2.Init.Parity        = UART_PARITY_NONE; // Sin paridad
@@ -267,7 +267,7 @@ static void uart2_init(void)
 static void uart2_start_rx(void)
 {
     if (HAL_UARTEx_ReceiveToIdle_DMA(&huart2, rx_block[rx_dma_index].data, // Recibe hasta IDLE o bloque lleno
-                                     RX_BLOCK_SIZE) == HAL_OK) {
+                                     RX_BLOCK_SIZE) == HAL_OK) { // Si el DMA arrancó bien...
         __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT); // Sin interrupción a mitad del bloque
     }
 }
@@ -287,13 +287,13 @@ static void uart2_send_bytes(const uint8_t *data, uint16_t length)
 // Agrega una cadena de C al texto que espera ser enviado (ver uart2_send_bytes())
 void uart_link_send_text(const char *text)
 {
-    uart2_send_bytes((const uint8_t *)text, (uint16_t)strlen(text));
+    uart2_send_bytes((const uint8_t *)text, (uint16_t)strlen(text)); // Calcula la longitud del texto y lo pone en la cola
 }
 
 // Solo el lazo principal modifica tx_fill_len: no necesita sección crítica
 uint16_t uart_link_tx_free(void)
 {
-    return (uint16_t)(TX_BUF_SIZE - tx_fill_len);
+    return (uint16_t)(TX_BUF_SIZE - tx_fill_len); // Espacio libre = tamaño total - bytes ocupados
 }
 
 // Si la transmisión está libre y hay texto esperando,
@@ -305,7 +305,7 @@ void uart_link_flush(void)
         tx_busy = true; // Se activa primero: el callback puede llegar muy rápido
         if (HAL_UART_Transmit_DMA(&huart2, tx_dma_buf, tx_fill_len) == HAL_OK) { // Arranca el envío sin bloquear
             tx_fill_len = 0U; // El texto ya está en camino: vaciar tx_fill
-        } else {
+        } else { // El DMA no pudo arrancar
             tx_busy = false; // No arrancó: se reintenta la próxima vez
         }
     }
@@ -332,7 +332,7 @@ static void line_add_byte(uint8_t new_byte)
         line[line_len] = (char)new_byte; // Guarda el carácter
         line_len++; // Avanza a la siguiente posición
         uart2_send_bytes(&new_byte, 1U); // Eco: se agrega al texto por enviar
-    } else {
+    } else { // La línea ya está llena
         line_too_long = true; // Continuar leyendo, pero rechazar la línea
     }
 }
@@ -341,12 +341,12 @@ static void line_add_byte(uint8_t new_byte)
 static bool line_execute(void)
 {
     cmd_t cmd; // Comando interpretado
-    bool show_prompt = true;
+    bool show_prompt = true; // false cuando queda un envío largo (el prompt sale después)
     static char reply[REPLY_SIZE]; // static: demasiado grande para la pila
 
     if (line_too_long) { // La línea superó el máximo
         uart_link_send_text("error: line too long\r\n"); // Se rechaza con un mensaje de error
-    } else {
+    } else { // La línea sí cupo en el buffer
         line[line_len] = '\0'; // Toda cadena de C debe terminar en '\0'
         if (cmd_parse(line, &cmd)) { // false si la línea está vacía
             show_prompt = commands_execute(&cmd, reply, sizeof reply); // Respuesta en reply
@@ -356,5 +356,5 @@ static bool line_execute(void)
     }
     line_len = 0U; // Línea lista para empezar de nuevo
     line_too_long = false; // Reinicia el indicador
-    return show_prompt;
+    return show_prompt; // Indica a quien llamó si debe imprimir "> "
 }

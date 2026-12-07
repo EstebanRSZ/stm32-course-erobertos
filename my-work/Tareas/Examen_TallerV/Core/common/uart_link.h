@@ -1,15 +1,15 @@
 // Core/common/uart_link.h — USART2 con DMA: recepción ping-pong y transmisión con doble buffer
-#ifndef UART_LINK_H
-#define UART_LINK_H
+#ifndef UART_LINK_H // Guarda de inclusión: evita incluir el archivo dos veces
+#define UART_LINK_H // Marca el archivo como ya incluido
 
-#include <stdbool.h>
-#include <stdint.h>
-#include "stm32f4xx_hal.h"
+#include <stdbool.h> // Tipo bool
+#include <stdint.h> // Tipos enteros de tamaño fijo
+#include "stm32f4xx_hal.h" // Tipos de handle de UART y DMA
 
 // Handles usados por stm32f4xx_it.c
-extern UART_HandleTypeDef huart2;
-extern DMA_HandleTypeDef hdma_usart2_rx;
-extern DMA_HandleTypeDef hdma_usart2_tx;
+extern UART_HandleTypeDef huart2; // Handle de USART2 (configuración y estado del periférico)
+extern DMA_HandleTypeDef hdma_usart2_rx; // Handle del DMA de recepción
+extern DMA_HandleTypeDef hdma_usart2_tx; // Handle del DMA de transmisión
 
 void uart_link_init(void); // Configura USART2 y arranca la recepción
 

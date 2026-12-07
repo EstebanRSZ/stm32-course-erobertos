@@ -1,14 +1,14 @@
 // Core/common/heartbeat.h — LED de estado en PH1, temporizado por TIM11
-#ifndef HEARTBEAT_H
-#define HEARTBEAT_H
+#ifndef HEARTBEAT_H // Guarda de inclusión: evita incluir el archivo dos veces
+#define HEARTBEAT_H // Marca el archivo como ya incluido
 
-#include "stm32f4xx_hal.h"
+#include "stm32f4xx_hal.h" // Tipo TIM_HandleTypeDef
 
 #define HEARTBEAT_MS  250U // El LED cambia de estado cada 250 ms
 
-extern TIM_HandleTypeDef htim11; // Usado por stm32f4xx_it.c
+extern TIM_HandleTypeDef htim11; // Handle de TIM11, definido en heartbeat.c y usado por stm32f4xx_it.c
 
 void heartbeat_init(void); // Configura PH1 y TIM11, y arranca el timer
 void heartbeat_toggle(void); // Conmuta el LED
 
-#endif // HEARTBEAT_H
+#endif // Fin de la guarda de inclusión

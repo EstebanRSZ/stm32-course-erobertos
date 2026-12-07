@@ -8,6 +8,6 @@
 
 // Ejecuta 'cmd' y escribe la respuesta (sin salto de línea final) en 'reply'.
 // Devuelve false si el prompt debe esperar porque sigue una salida larga.
-bool commands_execute(const cmd_t *cmd, char *reply, size_t reply_size);
+bool commands_execute(const cmd_t *cmd, char *reply, size_t reply_size); // Prototipo del ejecutor de comandos
 
-#endif // COMMANDS_H
+#endif // Fin de la guarda de inclusión

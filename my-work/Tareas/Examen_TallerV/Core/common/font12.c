@@ -1,72 +1,57 @@
-/**
-  ******************************************************************************
-  * @file    font12.c
-  * @author  MCD Application Team
-  * @brief   This file provides text Font12 for STM32 board's LCD driver.
-  ******************************************************************************
-  * @attention
-  *
-  * Copyright (c) 2014 STMicroelectronics.
-  * All rights reserved.
-  *
-  * This software is licensed under terms that can be found in the LICENSE file
-  * in the root directory of this software component.
-  * If no LICENSE file comes with this software, it is provided AS-IS.
-  *
-  ******************************************************************************
-  */
+//  ******************************************************************************
+// @file    font12.c
+// @author  MCD Application Team
+// @brief   This file provides text Font12 for STM32 board's LCD driver.
+//  ******************************************************************************
+// @attention
+//
+// Copyright (c) 2014 STMicroelectronics.
+// All rights reserved.
+//
+// This software is licensed under terms that can be found in the LICENSE file
+// in the root directory of this software component.
+// If no LICENSE file comes with this software, it is provided AS-IS.
+//
+//  ******************************************************************************
 
-/* Includes ------------------------------------------------------------------*/
-#include "fonts.h"
+// Includes
+#include "fonts.h" // Tipo sFONT
 
-/** @addtogroup Utilities
-  * @{
-  */
+// @addtogroup Utilities
+// @{
 
-/** @addtogroup STM32_EVAL
-  * @{
-  */
+// @addtogroup STM32_EVAL
+// @{
 
-/** @addtogroup Common
-  * @{
-  */
+// @addtogroup Common
+// @{
 
-/** @addtogroup FONTS
-  * @brief      This file provides text Font12 for STM32xx-EVAL's LCD driver.
-  * @{
-  */
+// @addtogroup FONTS
+// @brief      This file provides text Font12 for STM32xx-EVAL's LCD driver.
+// @{
 
-/** @defgroup FONTS_Private_Types
-  * @{
-  */ 
-/**
-  * @}
-  */ 
+// @defgroup FONTS_Private_Types
+// @{
+// @}
 
 
-/** @defgroup FONTS_Private_Defines
-  * @{
-  */
-/**
-  * @}
-  */ 
+// @defgroup FONTS_Private_Defines
+// @{
+// @}
 
 
-/** @defgroup FONTS_Private_Macros
-  * @{
-  */
-/**
-  * @}
-  */ 
-  
+// @defgroup FONTS_Private_Macros
+// @{
+// @}
 
-/** @defgroup FONTS_Private_Variables
-  * @{
-  */
+
+// @defgroup FONTS_Private_Variables
+// @{
 //
 //  Font data for Courier New 12pt
 //
 
+// Tabla en Flash: cada byte es una fila de píxeles (1 = encendido); 12 bytes por carácter
 const uint8_t Font12_Table[] =
 {
 	// @0 ' ' (7 pixels wide)
@@ -1400,29 +1385,18 @@ const uint8_t Font12_Table[] =
 	0x00, //
 };
 
-sFONT Font12 = {
-  Font12_Table,
-  7, /* Width */
-  12, /* Height */
+sFONT Font12 = { // Descriptor de la fuente que usa ssd1306_text()
+  Font12_Table, // Puntero a la tabla
+  7, // Ancho: 7 píxeles
+  12, // Alto: 12 píxeles
 };
 
-/**
-  * @}
-  */
+// @}
 
-/**
-  * @}
-  */
+// @}
 
-/**
-  * @}
-  */
+// @}
 
-/**
-  * @}
-  */
+// @}
 
-/**
-  * @}
-  */
-
+// @}

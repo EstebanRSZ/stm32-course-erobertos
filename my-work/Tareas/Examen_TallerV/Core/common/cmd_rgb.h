@@ -1,10 +1,10 @@
 // Core/common/cmd_rgb.h — comandos "rgb ..."
-#ifndef CMD_RGB_H
-#define CMD_RGB_H
+#ifndef CMD_RGB_H // Guarda de inclusión
+#define CMD_RGB_H // Marca el archivo como ya incluido
 
-#include <stddef.h>
-#include "cmd_parser.h"
+#include <stddef.h> // Tipo size_t
+#include "cmd_parser.h" // Tipo cmd_t
 
-void cmd_rgb(const cmd_t *cmd, char *reply, size_t size);
+void cmd_rgb(const cmd_t *cmd, char *reply, size_t size); // Atiende los comandos "rgb ..."
 
-#endif // CMD_RGB_H
+#endif // Fin de la guarda de inclusión

@@ -1,10 +1,10 @@
 // Core/common/cmd_joy.h — comando "joy"
-#ifndef CMD_JOY_H
-#define CMD_JOY_H
+#ifndef CMD_JOY_H // Guarda de inclusión
+#define CMD_JOY_H // Marca el archivo como ya incluido
 
-#include <stddef.h>
-#include "cmd_parser.h"
+#include <stddef.h> // Tipo size_t
+#include "cmd_parser.h" // Tipo cmd_t
 
 void cmd_joy(const cmd_t *cmd, char *reply, size_t size); // "joy status" y "joy cal"
 
-#endif // CMD_JOY_H
+#endif // Fin de la guarda de inclusión

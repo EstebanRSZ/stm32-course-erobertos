@@ -1,9 +1,9 @@
 // Core/common/button.h — pulsador SW del joystick (PA0, EXTI0) con debounce por TIM10
-#ifndef BUTTON_H
-#define BUTTON_H
+#ifndef BUTTON_H // Guarda de inclusión
+#define BUTTON_H // Marca el archivo como ya incluido
 
-#include <stdbool.h>
-#include "stm32f4xx_hal.h"
+#include <stdbool.h> // Tipo bool
+#include "stm32f4xx_hal.h" // Tipos y constantes de GPIO y TIM
 
 #define BUTTON_PIN          GPIO_PIN_0 // PA0
 #define BUTTON_DEBOUNCE_MS  30U // Ventana de TIM10
@@ -17,4 +17,4 @@ void button_init(void); // PA0 con pull-up y EXTI0; TIM10 en one-pulse
 void button_start_debounce(void); // Enmascara EXTI0 y abre la ventana
 bool button_end_window(void); // true una sola vez por pulsación confirmada
 
-#endif // BUTTON_H
+#endif // Fin de la guarda de inclusión

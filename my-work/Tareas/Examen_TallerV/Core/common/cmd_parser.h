@@ -18,7 +18,7 @@ typedef enum {
     CMD_RGB, // LED RGB y efecto de respiración
     CMD_JOY, // Consulta y calibración del joystick
     CMD_UNKNOWN // El comando no está en la tabla
-} cmd_id_t;
+} cmd_id_t; // Nombre del tipo enumerado
 
 // Resultado de interpretar una línea
 typedef struct {
@@ -27,9 +27,9 @@ typedef struct {
     uint8_t     argc; // Número de argumentos después del nombre
     const char *argv[CMD_MAX_ARGS]; // Los argumentos, cada uno terminado en '\0'
     bool        too_many_args; // true si se superó CMD_MAX_ARGS
-} cmd_t;
+} cmd_t; // Nombre del tipo: comando ya interpretado
 
 // Separa 'line' sobre sí misma: los separadores pasan a ser '\0'. Devuelve false si la línea está vacía.
-bool cmd_parse(char *line, cmd_t *cmd);
+bool cmd_parse(char *line, cmd_t *cmd); // Prototipo de la función que interpreta la línea
 
-#endif // CMD_PARSER_H
+#endif // Fin de la guarda de inclusión

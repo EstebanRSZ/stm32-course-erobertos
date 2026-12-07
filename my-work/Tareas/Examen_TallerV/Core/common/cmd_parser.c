@@ -2,22 +2,22 @@
 #include <string.h> // strcmp()
 #include "cmd_parser.h" // cmd_t, cmd_id_t y cmd_parse()
 
-typedef struct {
+typedef struct { // Tipo de cada fila de la tabla de comandos
     const char *name; // Es la Palabra que escribe el usuario
     cmd_id_t    id; // Identificador asociado
-} cmd_entry_t;
+} cmd_entry_t; // Nombre del tipo
 
 // Tabla de comandos reconocidos (const: queda en la memoria Flash)
 static const cmd_entry_t cmd_table[] = {
-    { "help",  CMD_HELP  },
-    { "clock", CMD_CLOCK },
-    { "mco",   CMD_MCO   },
-    { "adc",   CMD_ADC   },
-    { "rtc",   CMD_RTC   },
-    { "i2c",   CMD_I2C   },
-    { "rgb",   CMD_RGB   },
-    { "joy",   CMD_JOY   },
-};
+    { "help",  CMD_HELP  }, // "help" -> CMD_HELP
+    { "clock", CMD_CLOCK }, // "clock" -> CMD_CLOCK
+    { "mco",   CMD_MCO   }, // "mco" -> CMD_MCO
+    { "adc",   CMD_ADC   }, // "adc" -> CMD_ADC
+    { "rtc",   CMD_RTC   }, // "rtc" -> CMD_RTC
+    { "i2c",   CMD_I2C   }, // "i2c" -> CMD_I2C
+    { "rgb",   CMD_RGB   }, // "rgb" -> CMD_RGB
+    { "joy",   CMD_JOY   }, // "joy" -> CMD_JOY
+}; // Fin de la tabla
 
 #define CMD_TABLE_LEN  (sizeof cmd_table / sizeof cmd_table[0]) // Número de filas de la tabla
 
@@ -42,7 +42,7 @@ bool cmd_parse(char *line, cmd_t *cmd)
         } else if (word_count == (CMD_MAX_ARGS + 1U)) { // Empieza otra palabra y no queda espacio
             cmd->too_many_args = true; // Marca que sobran argumentos
             break; // Deja de separar
-        } else {
+        } else { // Es el comienzo de una palabra
             words[word_count] = cursor; // Guardamos dónde empieza la palabra
             word_count++; // Cuenta la palabra
             while ((*cursor != '\0') && !is_separator(*cursor)) { // Avanzamos hasta el final de la palabra
@@ -75,5 +75,5 @@ bool cmd_parse(char *line, cmd_t *cmd)
 // Verdadero para los caracteres que separan palabras: espacio, tabulación y finales de línea
 static bool is_separator(char c)
 {
-    return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n');
+    return (c == ' ') || (c == '\t') || (c == '\r') || (c == '\n'); // true si c es cualquiera de esos cuatro caracteres
 }
