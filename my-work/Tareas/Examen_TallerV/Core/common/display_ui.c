@@ -133,7 +133,7 @@ display_page_t display_ui_page(void) // Consulta
 
 static void draw_header(void) // Dibuja la hora (izquierda) y el título (derecha)
 {
-    static const char *const titles[NUM_PAGES] = { "JOYSTICK", "FECHA", "CAPTURA", "RGB" }; // Títulos en el orden de display_page_t
+    static const char *const titles[NUM_PAGES] = { "JOYSTICK", "DATE", "CAPTURE", "RGB" }; // Títulos en el orden de display_page_t
     char text[TEXT_BUF_SIZE]; // Texto temporal
     int length = 0; // Largo del título
 
@@ -192,14 +192,14 @@ static void draw_joystick(void) // Pantalla del joystick
 
 static void draw_date(void) // Pantalla de fecha
 {
-    char day[TEXT_BUF_SIZE] = "Dia:   --"; // Texto del día (valor por defecto)
-    char month[TEXT_BUF_SIZE] = "Mes:  --"; // Texto del mes
-    char year[TEXT_BUF_SIZE] = "Año:  ----"; // Texto del año
+    char day[TEXT_BUF_SIZE] = "Day:    --"; // Texto del día (valor por defecto)
+    char month[TEXT_BUF_SIZE] = "Month:  --"; // Texto del mes
+    char year[TEXT_BUF_SIZE] = "Year:   ----"; // Texto del año
 
     if (rtc_ok) { // ¿Fecha válida?
-        (void)snprintf(day, sizeof day, "Dia:   %02u", (unsigned)rtc_date.day); // Día
-        (void)snprintf(month, sizeof month, "Mes:  %02u", (unsigned)rtc_date.month); // Mes
-        (void)snprintf(year, sizeof year, "Año:  %04u", (unsigned)rtc_date.year); // Año
+        (void)snprintf(day, sizeof day, "Day:    %02u", (unsigned)rtc_date.day); // Día
+        (void)snprintf(month, sizeof month, "Month:  %02u", (unsigned)rtc_date.month); // Mes
+        (void)snprintf(year, sizeof year, "Year:   %04u", (unsigned)rtc_date.year); // Año
     } else { // No válida
         ssd1306_text(8, 53, "RTC not valid", &Font12); // Aviso
     }
@@ -211,7 +211,7 @@ static void draw_date(void) // Pantalla de fecha
 // Con datos: frecuencia, Vpp y forma de onda de cada señal. Sin datos: configuración y estado
 static void draw_capture(void) // Pantalla de captura
 {
-    static const char *const names[] = { "IDLE", "Capturando", "Listo(Read)", "ERROR" }; // Textos en el orden de adc_acq_state_t
+    static const char *const names[] = { "IDLE", "CAPTURING", "READY", "ERROR" }; // Textos en el orden de adc_acq_state_t
     char text[TEXT_BUF_SIZE]; // Texto temporal
 
     if (adc_acq_state() == ADC_ACQ_READY) { // ¿Hay datos capturados?
