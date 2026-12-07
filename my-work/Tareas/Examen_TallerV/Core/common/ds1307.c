@@ -1,4 +1,10 @@
 // Core/common/ds1307.c — registros del DS1307 en BCD, leídos y escritos por I2C
+
+/* -
+ * Lee y escribe los registros del reloj externo DS1307 por I2C. Convierte entre BCD y
+ * números, valida la fecha y la hora y comprueba si el oscilador está detenido.
+ */
+
 #include "ds1307.h" // Prototipos y tipos del RTC
 #include "i2c_bus.h" // Lectura y escritura I2C
 

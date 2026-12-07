@@ -1,4 +1,11 @@
 // Core/common/display_ui.h — las cuatro pantallas de la OLED
+
+/* -
+ * Define las cuatro pantallas de la interfaz, el intervalo de refresco y el de
+ * reintento. Declara las funciones para seleccionar una pantalla, leer el RTC y preparar
+ * el dibujo.
+ */
+
 #ifndef DISPLAY_UI_H // Guarda de inclusión
 #define DISPLAY_UI_H // Marca el archivo como ya incluido
 

@@ -1,5 +1,12 @@
 // Core/common/button.c — misma lógica de la Tarea_2 (EXTI + one-pulse), con HAL y
 // validando además la liberación antes de aceptar otra pulsación
+
+/* -
+ * Filtra el rebote del pulsador del joystick en PA0. EXTI0 avisa del primer flanco y
+ * TIM10 da una ventana de 30 ms para confirmar la pulsación. Exige dos lecturas
+ * consecutivas en alto para confirmar que se soltó y permitir otro cambio de pantalla.
+ */
+
 #include "button.h" // Prototipos y constantes
 #include "system.h" // Error_Handler() y reloj de los timers
 

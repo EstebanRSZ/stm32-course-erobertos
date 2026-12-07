@@ -1,4 +1,11 @@
 // Core/common/adc_acq.h — captura de dos canales (PA4 y PA1) disparada por TIM2 TRGO
+
+/* -
+ * Declara cómo configurar la frecuencia, iniciar una captura y leer sus muestras o la
+ * pareja del joystick. Define los estados de captura, los modos de uso del ADC y los
+ * handles que necesitan las interrupciones.
+ */
+
 #ifndef ADC_ACQ_H // Guarda de inclusión: evita incluir el archivo dos veces
 #define ADC_ACQ_H // Marca el archivo como ya incluido
 

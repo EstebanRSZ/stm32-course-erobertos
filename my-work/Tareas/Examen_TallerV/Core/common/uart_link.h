@@ -1,4 +1,11 @@
 // Core/common/uart_link.h — USART2 con DMA: recepción ping-pong y transmisión con doble buffer
+
+/* -
+ * Declara cómo iniciar el enlace UART, consultar eventos, procesar la recepción y
+ * encolar o arrancar un envío. También expone los handles que usan los vectores de
+ * USART2 y sus dos DMA.
+ */
+
 #ifndef UART_LINK_H // Guarda de inclusión: evita incluir el archivo dos veces
 #define UART_LINK_H // Marca el archivo como ya incluido
 

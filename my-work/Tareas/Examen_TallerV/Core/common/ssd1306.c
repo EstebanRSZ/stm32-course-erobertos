@@ -1,4 +1,10 @@
 // Core/common/ssd1306.c — framebuffer de 1024 bytes; solo se envían las páginas que cambian
+
+/* -
+ * Inicializa la OLED y dibuja píxeles y texto en una imagen en RAM. Compara esa imagen
+ * con la que ya envió y transmite por I2C una página pendiente por pasada de la FSM.
+ */
+
 #include <string.h> // memset(), memcmp() y memcpy()
 #include "ssd1306.h" // Prototipos y constantes
 #include "i2c_bus.h" // Escritura por I2C

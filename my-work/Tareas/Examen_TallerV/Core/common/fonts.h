@@ -15,6 +15,11 @@
 //
 //  ******************************************************************************
 
+/* -
+ * Define sFONT, que reúne el ancho, el alto y un puntero a la tabla de píxeles de una
+ * fuente. Declara los descriptores de fuente, incluidos Font8 y Font12, que usa la OLED.
+ */
+
 // Define to prevent recursive inclusion -------------------------------------
 #ifndef __FONTS_H
 #define __FONTS_H

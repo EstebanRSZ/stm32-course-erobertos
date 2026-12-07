@@ -1,4 +1,11 @@
 // Core/common/rgb_led.h — LED RGB: TIM3 en PWM y respiración con ráfagas DMA en cada update
+
+/* -
+ * Define los modos apagado, respiración y estático, junto con los límites de intensidad
+ * y periodo. Declara cómo consultar o cambiar el RGB y expone el handle de su DMA para
+ * la interrupción.
+ */
+
 #ifndef RGB_LED_H // Guarda de inclusión
 #define RGB_LED_H // Marca el archivo como ya incluido
 

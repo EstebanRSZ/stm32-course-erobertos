@@ -1,6 +1,13 @@
 // Core/common/mco.c — MCO1 (PA8, AF0)
 // Cambiar MCO1 solo escribe los campos MCO1 y MCO1PRE de RCC->CFGR:
 // no toca el selector SW, así que el reloj del procesador no cambia.
+
+/* -
+ * Saca HSI, LSE o PLL por MCO1 en PA8 para medir ese reloj con un osciloscopio.
+ * Configura la fuente y un divisor de 1 a 5 mientras el procesador conserva su reloj. Al
+ * arrancar deja PLL dividido por 5, que da 20 MHz en PA8.
+ */
+
 #include "stm32f4xx_hal.h" // Librería HAL: funciones de RCC y PWR
 #include "mco.h" // Tipos y prototipos de este módulo
 

@@ -1,4 +1,11 @@
 // Core/common/button.h — pulsador SW del joystick (PA0, EXTI0) con debounce por TIM10
+
+/* -
+ * Declara cómo inicializar el pulsador y validar una pulsación. Define el pin PA0, la
+ * ventana de 30 ms, las dos ventanas de liberación y el handle de TIM10 que usa la
+ * interrupción.
+ */
+
 #ifndef BUTTON_H // Guarda de inclusión
 #define BUTTON_H // Marca el archivo como ya incluido
 

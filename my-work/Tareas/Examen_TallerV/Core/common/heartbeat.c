@@ -1,4 +1,11 @@
 // Core/common/heartbeat.c — LED de estado de la Breadboard v2
+
+/* -
+ * Configura TIM11 para avisar cada 250 ms y prepara PH1 como salida. Cuando la FSM
+ * atiende el aviso, llama a heartbeat_toggle() para cambiar el estado del LED. Un ciclo
+ * completo de encendido y apagado dura 500 ms.
+ */
+
 #include "heartbeat.h" // Prototipos, HEARTBEAT_MS y htim11
 #include "system.h" // Error_Handler() y reloj de los timers
 

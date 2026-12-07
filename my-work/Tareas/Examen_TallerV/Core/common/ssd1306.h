@@ -1,4 +1,11 @@
 // Core/common/ssd1306.h — OLED SSD1306 de 128x64 por I2C, con framebuffer y envío por páginas
+
+/* -
+ * Define la geometría de 128 por 64 píxeles, las ocho páginas de memoria y las
+ * direcciones I2C. Declara las funciones para dibujar, marcar cambios y enviar una
+ * página a la OLED.
+ */
+
 #ifndef SSD1306_H // Guarda de inclusión
 #define SSD1306_H // Marca el archivo como ya incluido
 

@@ -1,4 +1,11 @@
 // Core/common/i2c_bus.c — I2C1 a 100 kHz con timeouts acotados
+
+/* -
+ * Configura I2C1 a 100 kHz para que el RTC y la OLED compartan PB8 y PB9. Lee, escribe y
+ * busca dispositivos mediante polling. Si falla una operación, puede reiniciar el
+ * periférico e intentar liberar el bus con pulsos en SCL.
+ */
+
 #include "i2c_bus.h" // Prototipos de este módulo
 #include "system.h" // Error_Handler()
 

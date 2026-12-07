@@ -1,4 +1,10 @@
 // Core/common/heartbeat.h — LED de estado en PH1, temporizado por TIM11
+
+/* -
+ * Publica el intervalo de 250 ms, las funciones para inicializar y conmutar el LED de
+ * estado y el handle de TIM11 que necesita el vector de interrupción.
+ */
+
 #ifndef HEARTBEAT_H // Guarda de inclusión: evita incluir el archivo dos veces
 #define HEARTBEAT_H // Marca el archivo como ya incluido
 

@@ -1,4 +1,11 @@
 // Core/common/joystick.c — convierte las cuentas del ADC en posición; no configura hardware
+
+/* -
+ * Recibe dos cuentas del ADC y las convierte en posición horizontal y vertical entre
+ * -1000 y +1000. Aplica la orientación del montaje, la calibración del centro y una zona
+ * muerta para evitar que el punto se mueva cuando la palanca está en reposo.
+ */
+
 #include "joystick.h" // Tipos y prototipos
 #include "adc_acq.h" // Lectura del ADC
 

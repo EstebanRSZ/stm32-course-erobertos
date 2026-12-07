@@ -1,4 +1,10 @@
 // Core/common/commands.h — qué hace cada comando
+
+/* -
+ * Declara commands_execute(), que recibe un comando, escribe su respuesta en un buffer e
+ * indica si ya se puede mostrar el prompt de la terminal.
+ */
+
 #ifndef COMMANDS_H // Guarda de inclusión
 #define COMMANDS_H // Marca el archivo como ya incluido
 

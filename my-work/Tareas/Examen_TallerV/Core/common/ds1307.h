@@ -1,4 +1,11 @@
 // Core/common/ds1307.h — driver del RTC DS1307 (formato de 24 horas)
+
+/* -
+ * Define la dirección del DS1307 y las estructuras de hora, fecha y diagnóstico. Declara
+ * las funciones para leer o ajustar el reloj y los códigos con los que se informa el
+ * resultado.
+ */
+
 #ifndef DS1307_H // Guarda de inclusión
 #define DS1307_H // Marca el archivo como ya incluido
 

@@ -1,4 +1,11 @@
 // Core/common/adc_analysis.h — mide frecuencia y amplitud de la captura guardada
+
+/* -
+ * Define el resultado del análisis de una señal con su mínimo, máximo, frecuencia y
+ * ventana de dibujo. Declara las funciones que ejecutan el análisis y consultan
+ * resultados o muestras interpoladas.
+ */
+
 #ifndef ADC_ANALYSIS_H // Guarda de inclusión
 #define ADC_ANALYSIS_H // Marca el archivo como ya incluido
 

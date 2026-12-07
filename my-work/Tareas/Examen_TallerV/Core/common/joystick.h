@@ -1,4 +1,11 @@
 // Core/common/joystick.h — calibración, zona muerta y escala del joystick
+
+/* -
+ * Define qué lectura del ADC corresponde a cada eje, los centros iniciales y la escala
+ * de posición. Publica las cuentas crudas, las posiciones normalizadas y las funciones
+ * de consulta y calibración.
+ */
+
 #ifndef JOYSTICK_H // Guarda de inclusión
 #define JOYSTICK_H // Marca el archivo como ya incluido
 

@@ -1,4 +1,11 @@
 // Core/common/cmd_parser.h — separa una línea de texto en un comando y sus argumentos
+
+/* -
+ * Define los identificadores de los comandos y la estructura cmd_t con el nombre, los
+ * argumentos y el indicador de exceso de argumentos. Declara la función que convierte
+ * una línea en esa estructura.
+ */
+
 #ifndef CMD_PARSER_H // Guarda de inclusión
 #define CMD_PARSER_H // Marca el archivo como ya incluido
 

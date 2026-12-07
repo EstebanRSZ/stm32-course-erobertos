@@ -1,4 +1,11 @@
 // Core/common/adc_dump.c — 512 filas no caben de una vez en el buffer de transmisión
+
+/* -
+ * Convierte la captura guardada en filas CSV con índice, PA4 y PA1. Encola hasta 16
+ * filas por pasada cuando hay espacio en la UART, para que la FSM pueda seguir
+ * atendiendo otros eventos.
+ */
+
 #include <stdio.h> // snprintf()
 #include "adc_dump.h" // Prototipos de este módulo
 #include "adc_acq.h" // Acceso a las muestras capturadas

@@ -1,4 +1,11 @@
 // Core/common/display_ui.c — decide qué se dibuja; el envío al display lo hace ssd1306.c
+
+/* -
+ * Decide qué se ve en la OLED. Lee el RTC y combina, según la pantalla, la fecha, el
+ * joystick, las gráficas de la captura o el RGB. Dibuja en RAM y marca la imagen para
+ * que el driver la envíe.
+ */
+
 #include <stdio.h> // snprintf()
 #include "stm32f4xx_hal.h" // HAL_GetTick()
 #include "display_ui.h" // Prototipos de este módulo

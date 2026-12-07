@@ -14,6 +14,12 @@
 //
 //  ******************************************************************************
 
+/* -
+ * Contiene los dibujos de los caracteres de Font8, de 5 por 8 píxeles. Cada byte
+ * representa una fila de una letra. La OLED la usa para las etiquetas y medidas de las
+ * gráficas.
+ */
+
 // Includes
 #include "fonts.h" // Tipo sFONT
 

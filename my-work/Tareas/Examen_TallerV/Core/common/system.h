@@ -1,4 +1,10 @@
 // Core/common/system.h — reloj del sistema y manejo de errores
+
+/* -
+ * Declara la configuración del reloj, las consultas de frecuencia para los timers de
+ * APB1 y APB2 y la función que detiene el programa ante una falla de inicialización.
+ */
+
 #ifndef SYSTEM_H // Guarda de inclusión: evita incluir el archivo dos veces
 #define SYSTEM_H // Marca el archivo como ya incluido
 

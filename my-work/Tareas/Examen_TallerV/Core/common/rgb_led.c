@@ -1,4 +1,11 @@
 // Core/common/rgb_led.c — guía "DMA + PWM Breathing LED" del curso, extendida a tres colores
+
+/* -
+ * Controla los tres colores con PWM de TIM3 a 1 kHz. En modo estático fija el duty de
+ * cada color. En modo respiración prepara una tabla que el DMA circular recorre para
+ * hacer subir y bajar el brillo.
+ */
+
 #include <math.h> // sinf()
 #include "rgb_led.h" // Prototipos y tipos de este módulo
 #include "system.h" // Error_Handler() y reloj de los timers

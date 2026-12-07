@@ -1,4 +1,10 @@
 // Core/common/cmd_rgb.h — comandos "rgb ..."
+
+/* -
+ * Declara la función que recibe un comando rgb ya separado por el parser y escribe la
+ * respuesta con el resultado del cambio o el estado actual del LED.
+ */
+
 #ifndef CMD_RGB_H // Guarda de inclusión
 #define CMD_RGB_H // Marca el archivo como ya incluido
 

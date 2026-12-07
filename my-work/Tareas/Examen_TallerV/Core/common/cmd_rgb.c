@@ -1,4 +1,11 @@
 // Core/common/cmd_rgb.c — valida los argumentos y llama al driver del LED RGB
+
+/* -
+ * Interpreta los comandos de color, periodo, modo, encendido y apagado del RGB.
+ * Comprueba los argumentos, llama al driver del LED y prepara la respuesta para la
+ * terminal.
+ */
+
 #include <stdio.h> // snprintf()
 #include <stdlib.h> // strtol()
 #include <string.h> // strcmp()

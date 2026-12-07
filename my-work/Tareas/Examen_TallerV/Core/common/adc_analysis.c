@@ -1,4 +1,11 @@
 // Core/common/adc_analysis.c — frecuencia por cruces ascendentes del nivel medio, solo con enteros
+
+/* -
+ * Busca el mínimo y el máximo de cada señal. Estima su frecuencia midiendo la distancia
+ * entre cruces ascendentes del nivel medio y usa histéresis para filtrar cruces por
+ * ruido. También interpola valores y prepara la ventana para graficar en la OLED.
+ */
+
 #include "adc_analysis.h" // Prototipos de este módulo
 #include "adc_acq.h" // Acceso a las muestras
 

@@ -1,4 +1,10 @@
 // Core/common/mco.h — salida de reloj MCO1 en PA8 y oscilador LSE
+
+/* -
+ * Define las fuentes que se pueden sacar por MCO1 y sus divisores válidos. Declara cómo
+ * seleccionar la señal, consultar la frecuencia de PA8 y verificar si el LSE está listo.
+ */
+
 #ifndef MCO_H // Guarda de inclusión: evita incluir el archivo dos veces
 #define MCO_H // Marca el archivo como ya incluido
 

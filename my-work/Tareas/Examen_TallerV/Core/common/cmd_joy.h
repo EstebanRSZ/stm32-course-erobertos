@@ -1,4 +1,10 @@
 // Core/common/cmd_joy.h — comando "joy"
+
+/* -
+ * Declara la función que recibe un comando joy ya separado por el parser y escribe la
+ * respuesta de consulta o calibración para el usuario.
+ */
+
 #ifndef CMD_JOY_H // Guarda de inclusión
 #define CMD_JOY_H // Marca el archivo como ya incluido
 

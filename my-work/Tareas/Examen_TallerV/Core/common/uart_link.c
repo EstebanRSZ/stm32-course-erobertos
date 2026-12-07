@@ -1,4 +1,12 @@
 // Core/common/uart_link.c — recepción ping-pong y transmisión por DMA (base: Etapa 4 de la Tarea_3)
+
+/* -
+ * Mueve los bytes entre la terminal y USART2 con DMA. Alterna dos bloques de recepción,
+ * reúne los bytes en líneas completas y las entrega al parser. En transmisión, encola
+ * las respuestas y las copia a un buffer que el DMA puede leer mientras se prepara más
+ * texto.
+ */
+
 #include <stdio.h> // snprintf()
 #include <string.h> // strlen() y memcpy()
 #include "uart_link.h" // Handles, tipos y prototipos de este módulo

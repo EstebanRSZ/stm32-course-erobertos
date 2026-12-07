@@ -1,4 +1,11 @@
 // Core/common/i2c_bus.h — I2C1 (PB8/PB9) en polling; lo comparten el RTC y la OLED
+
+/* -
+ * Declara las funciones para inicializar el bus, leer o escribir datos y detectar
+ * dispositivos. Publica el handle de I2C1, los límites del escaneo y los parámetros de
+ * tiempo de espera.
+ */
+
 #ifndef I2C_BUS_H // Guarda de inclusión
 #define I2C_BUS_H // Marca el archivo como ya incluido
 

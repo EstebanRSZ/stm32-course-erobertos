@@ -1,4 +1,11 @@
 // Core/common/cmd_joy.c — consulta y calibración del centro del joystick
+
+/* -
+ * Atiende joy status y joy cal. El primero muestra las lecturas, los centros y la
+ * posición del joystick. El segundo pide guardar la lectura actual como centro y reporta
+ * si pudo hacerlo.
+ */
+
 #include <stdio.h> // snprintf()
 #include <string.h> // strcmp()
 #include "cmd_joy.h" // Prototipo cmd_joy()

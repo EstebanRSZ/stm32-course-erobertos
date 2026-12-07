@@ -14,6 +14,12 @@
 //
 //  ******************************************************************************
 
+/* -
+ * Contiene los dibujos de los caracteres de Font12, de 7 por 12 píxeles. Cada byte
+ * representa una fila de una letra. La OLED la usa para la hora, los títulos y el texto
+ * principal.
+ */
+
 // Includes
 #include "fonts.h" // Tipo sFONT
 

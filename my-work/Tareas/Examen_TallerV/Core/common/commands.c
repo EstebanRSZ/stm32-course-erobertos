@@ -1,4 +1,11 @@
 // Core/common/commands.c — qué hace cada comando; en este archivo no hay código de UART
+
+/* -
+ * Recibe el comando que armó el parser, valida sus argumentos y decide qué función debe
+ * atenderlo. Prepara la respuesta y le indica a la UART cuándo corresponde mostrar el
+ * prompt.
+ */
+
 #include <stdio.h> // snprintf()
 #include <stdlib.h> // strtol()
 #include <string.h> // strcmp()

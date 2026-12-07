@@ -1,4 +1,11 @@
 // Core/common/cmd_rtc.c — interpreta los textos de fecha y hora y llama al driver DS1307
+
+/* -
+ * Interpreta las órdenes para ajustar o consultar fecha y hora. Comprueba el formato del
+ * texto, llama al driver DS1307 y convierte su resultado en un mensaje. También atiende
+ * i2c scan.
+ */
+
 #include <stdio.h> // snprintf()
 #include <string.h> // strcmp() y strlen()
 #include "cmd_rtc.h" // Prototipos cmd_rtc() y cmd_i2c()

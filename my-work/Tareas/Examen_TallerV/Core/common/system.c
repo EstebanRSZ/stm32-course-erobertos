@@ -1,4 +1,11 @@
 // Core/common/system.c — configuración del reloj y manejo de errores
+
+/* -
+ * Configura el reloj del STM32 a 100 MHz con el HSI y el PLL, y fija los divisores de
+ * los buses. Calcula el reloj que reciben los timers y centraliza el manejo de fallas de
+ * inicialización.
+ */
+
 #include "stm32f4xx_hal.h" // Librería HAL: configuración de relojes (RCC) y energía (PWR)
 #include "system.h" // Prototipos de este módulo
 

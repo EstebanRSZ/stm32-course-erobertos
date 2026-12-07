@@ -1,4 +1,10 @@
 // Core/common/adc_dump.h — envío por bloques del CSV de la captura, sin bloquear
+
+/* -
+ * Declara las funciones para empezar a exportar una captura, comprobar si el envío puede
+ * avanzar y encolar el siguiente bloque de filas CSV.
+ */
+
 #ifndef ADC_DUMP_H // Guarda de inclusión
 #define ADC_DUMP_H // Marca el archivo como ya incluido
 

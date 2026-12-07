@@ -1,4 +1,11 @@
 // Core/common/cmd_parser.c — sin hardware: este archivo también compila en un PC
+
+/* -
+ * Divide una línea de la terminal en palabras y traduce la primera a un identificador de
+ * comando. Guarda punteros a los argumentos dentro de la misma línea y avisa si hay más
+ * de cuatro.
+ */
+
 #include <string.h> // strcmp()
 #include "cmd_parser.h" // cmd_t, cmd_id_t y cmd_parse()
 

@@ -1,5 +1,12 @@
 // Core/common/adc_acq.c — TIM2 TRGO -> ADC1 (scan de 2 canales) -> DMA2 -> memoria
 // El mismo hardware sirve al joystick (DMA circular) y a la captura (DMA normal)
+
+/* -
+ * TIM2 dispara el ADC1 por hardware. El ADC convierte primero PA4 y después PA1. El DMA
+ * guarda 1024 valores intercalados y la FSM los separa en dos arreglos de 512 muestras.
+ * Entre capturas, el mismo hardware puede leer el joystick con DMA circular.
+ */
+
 #include "adc_acq.h" // Definiciones y prototipos del ADC
 #include "system.h" // Error_Handler() y reloj de los timers
 
