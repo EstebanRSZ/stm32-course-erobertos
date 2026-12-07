@@ -1,28 +1,33 @@
 // ******************************************************************************
 // @file           : app.c
 // @author         : Esteban Roberto Saiz, erobertos@unal.edu.co
-// @brief          : Examen Taller V. Aplicación organizada como Máquina de
-//                   Estados Finitos (FSM). Etapas 1 a 6: reloj, UART,
-//                   blinky, MCO1, captura ADC, RTC, LED RGB, OLED y joystick.
+// @brief          : Examen Taller V. Seccion de FSM
 // ******************************************************************************
 //
 //* Mapeo de Pines:
 // USART2 - AF7 (Virtual COM del ST-LINK, 115200 8N1):
 // - TX -> PA2      - RX -> PA3
+
 // MCO1 - AF0:
 // - PA8 (HSI, LSE o PLL con prescaler 1..5)
+
 // LSE:
 // - PC14 / PC15 (cristal X2 de la Nucleo)
+
 // ADC1 (joystick, o generador con el joystick retirado):
 // - PA4 -> IN4 (rank 1, eje X)      - PA1 -> IN1 (rank 2, eje Y)
+
 // Pulsador del joystick:
 // - SW -> PA0 (EXTI0, pull-up interno, flanco de bajada)
+
 // I2C1 - AF4, open-drain (RTC DS1307 en 0x68, OLED SSD1306 en 0x3C o 0x3D):
 // - SCL -> PB8     - SDA -> PB9
+
 // LED RGB cátodo común, TIM3 - AF2, 330 ohm por color:
 // - R -> PC6 (CH1)   - G -> PC8 (CH3)   - B -> PC9 (CH4)
+
 // BLINKY TIM11 -> PH1 (cambia cada 250 ms)
-//
+
 // ===================== FUNCIONAMIENTO ===================== *
 //
 // - SYSCLK 100 MHz (HSI + PLL). APB1 50 MHz, APB2 100 MHz, timers a 100 MHz.
